@@ -4,6 +4,16 @@ Append-only memory for the implementer loop, newest at the top. Read at
 run start; prune entries that no longer apply (keep it lean — a bloated
 lessons file gets ignored).
 
+- 2026-12-19 — **A stash-based negative control cannot remove a committed
+  file.** `git stash push -- <tool>` stashes working-tree changes, so once
+  the checkpoint commit lands it answers "no local changes to save" and
+  the control silently becomes a green run of the new tests — the exact
+  opposite of its job. Run the stash control *before* the checkpoint
+  commit (the prior runs' order), or after it move the file aside and
+  restore it (`mv` + `git status` clean as the proof of restoration).
+  Same family as the 11-22 lesson: a control that cannot fail is not a
+  control; check it actually failed before citing it.
+
 - 2026-11-27 — **A counter that must reset on an event the ledger never
   records belongs in the state, not in the ledger's tail.** `fallbacks.log`
   gains a line only when a run fell back, so two fallbacks either side of a

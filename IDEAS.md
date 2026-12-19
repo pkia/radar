@@ -292,14 +292,101 @@ rest now build on it:
 
 ## In progress
 
-*(none — 2026-11-28: the repo-stamp row shipped this run, see Done.
-Pickable next: the 11-18 coordinator-restart row (its console-page clause is
+*(none — 2026-12-19: the feed-tripwire paging row shipped this run, see
+Done. Pickable next: the 11-18 coordinator-restart row (its console-page clause is
 owner-gated), the personal-website Currently-panel and findings-allowlist
 rows, the pi-cicd freshness gauge, the fingerprint-demo deploy, the
 switch-l4t-gpu GPU baseline, and the 11-18 devlog-card gate (fix its
 measured premise first) — all under Proposed.)*
 
 ## Done
+
+- **pi-cicd — the feed tripwire should page, not just exit** — done
+  2026-12-19 (the 12-18 devlog's top **S**, restated 12-19 as the top row
+  with "the picker died twenty-six times before it could read the list";
+  picked by the first live run after that 11-29 → 12-18 gap because every
+  clause of its acceptance verifies on this box in one session, it reuses
+  the repo's own dns-watch pattern, and its premise was measured, not
+  assumed: `journalctl -u feed-fresh` holds `STALE — newest post
+  2026-11-28T07:00:00+01:00, 491.1 h old` (489.1, 490.1 before it) every
+  hour through the blackout — the 491.1 h figure in the devlog is this
+  box's own journal). Shipped in pi-cicd `5683112`:
+  - **feed-watch — the dns-watch pattern over feed-fresh**, exactly as
+    dns-watch wraps dns-check: run the probe once, map its exit code
+    (0 fresh / 1 stale / 2 unmeasurable; anything else, including a
+    probe that cannot run, is probe-error), and publish **one** ntfy
+    message per verdict *change* — silent in between, edge-triggered.
+    A first run on an empty state is silent when fresh and pages when
+    broken. The stale page names the measured age in the title and the
+    body ("DEVLOG FEED STALE — 40.0 h since the last post"; the age is
+    read out of feed-fresh's own line, and the tests drive the real
+    probe so that wording is pinned by execution); the clear page says
+    the feed is back and since when. Exit codes pass through; 4 when
+    the probe itself cannot run.
+  - **The byte-identical clause is a passthrough contract.** The
+    source/clock flags (`--url`/`--file`/`--max-hours`/`--now`) forward
+    to feed-fresh verbatim as raw strings (`--max-hours 36` stays 36,
+    not 36.0); with none of them the probe runs with **zero extra
+    argv** and its output passes through on stdout byte for byte, with
+    feed-watch's own lines on stderr and the exit code preserved.
+    feed-fresh itself, its units and its timer are untouched — the new
+    feed-watch timer (hourly, OnBootSec 7 min offset) is the fast path
+    beside the still-failing unit, not a replacement: a stale feed
+    still fails feed-fresh.service for pi-doctor's `sys:failed-unit`
+    finding, and now also pages.
+  - **The ledger counts phone messages, not runs:** one `pages.log`
+    line per *published* page — timestamp, verdict word, exit code,
+    measured age — under feed-watch's own verdict words
+    (fresh/stale/unmeasurable/probe-error), rotating to `.1` at the
+    cap, beside `~/.local/state/feed-watch/state.json` (the edge
+    trigger; `checked_at` every run). `--history` prints the last 24 h
+    of pages plus the newest run's age and writes nothing; `--dry-run`
+    publishes and writes nothing; an unconfigured ntfy is named and the
+    page counter honestly declines.
+  - **Acceptance, executed:** 13 new tests in `tests/test_feed_watch.py`
+    (real CLIs in subprocesses, loopback ntfy sink, fixture feeds at a
+    pinned instant), full suite **495 passed, 1 skipped**. Clause by
+    clause: a 40-h-stale fixture pages **exactly once** with the age in
+    the message; repeat stale runs stay silent with a byte-identical
+    ledger; a fresh fixture pages nothing and writes no ledger; a
+    stale-to-fresh transition pages the clear once, then silent;
+    production mode forwards zero arguments and passes the probe's
+    stdout through byte-identically; the fixture flags forward
+    verbatim; an unfetchable feed pages once as unmeasurable (ledger
+    `age=-`); a missing probe is probe-error rc 4; the ledger rotates
+    at its cap; `--history` shows the window, counts unreadable lines
+    honestly, and leaves state and ledger byte-identical; and the probe
+    resolves to the repo sibling under `PATH=/usr/bin:/bin` (the 11-18
+    lesson). **Negative-controlled by execution:** with feed-watch
+    moved aside **all 13 new tests fail**; against the pre-change
+    `docs/units.md` the units-index test fails naming feed-watch.
+  - **Live on this box:** production-mode drill — `feed-fresh --url …
+    --max-hours 36` and feed-watch with the same flags against the real
+    feed produced **byte-identical stdout (cmp)** and rc 0, state
+    `fresh`, `pages` 0, no ledger; through the installed
+    `~/.local/bin/feed-watch` symlink and a loopback sink, the 40-h
+    fixture paged exactly once, the second run stayed silent, the fresh
+    fixture paged the clear once, and the ledger holds both lines under
+    their own verdict words. `systemd-analyze verify` accepts both
+    units (the `~/.local/bin` symlink is install.sh's own line-109
+    link, made now so the unit verifies against a real path).
+  - **CI green on the tip** (run 50497632710, `5683112`): the runner's
+    own byte-compile step for feed-watch succeeded, and the suite
+    printed **492 passed, 4 skipped** there (the three extra skips are
+    the Prometheus drills, no binary on runners — the same split as
+    every prior ship).
+  - **Not claimed:** the units are **not installed** — the `/etc` copy
+    and `/etc/feed-watch.conf` are the owner's `sudo ~/pi-cicd/
+    install.sh` pass (cron mode blocks /etc writes by design), so no
+    page has gone through the real ntfy and live hourly paging waits on
+    that one step; the loopback sink is the evidence for the page path.
+    feed-watch has no `--stale` verdict of its own (dns-watch does; the
+    state's `checked_at` is already on disk for a future row to read) —
+    a dead feed-watch timer would look like a quiet night until
+    pi-doctor's failed-unit pass, honestly left as the remainder rather
+    than faked. And nothing retires the feed-fresh timer's own hourly
+    failure signal: the row asked for the page, not for one timer.
+  Repo: <https://github.com/pkia/pi-cicd>.
 
 - **radar — give the nameless Done rows a repo stamp** — done 2026-11-28 (the
   top pickable row of the 11-28 devlog, filed from 11-26 and restated on
@@ -4929,6 +5016,32 @@ Append-only, one line per run — including failures and no-ops.
   pi-cicd clone (pre-migration objects, not fetchable by sha). ≈55 tool
   calls; gh's API needed several retries (TLS handshake timeouts) — no gate
   blocked.
+
+- 2026-12-19 — implementer run (the first live one since 2026-11-28 — the
+  12-19 devlog reports the picker died twenty-six times over the gap, and
+  this repo's log agrees: no commit, no Run-log line, no In-progress row
+  between 11-28 and today). Synced the 12-18/12-19 posts' radar lists —
+  the feed-tripwire paging row (new, top of both, "never seen — the
+  picker died"), the coordinator-restart row and the Currently-panel row
+  (both already Proposed); eight actionable rows open, so no external
+  search; repo evidence clean (all five trees clean, CI green on every
+  recent tip). Picked **pi-cicd — the feed tripwire should page, not just
+  exit** and shipped it in pi-cicd `5683112`: `feed-watch` wraps
+  `feed-fresh` the way dns-watch wraps dns-check — edge-triggered ntfy
+  paging (one page when the feed flips stale naming the age, one when it
+  clears, silent in between), a `pages.log` ledger under its own verdict
+  words beside a state file, flags forwarded verbatim and the probe's
+  stdout passed through byte-identically, feed-fresh and its units
+  untouched. Evidence: 13 new tests, suite **495 passed, 1 skipped**;
+  negative control — all 13 fail with the tool moved aside; live drills
+  (cmp-identical production run against the real feed; 40-h fixture →
+  one page → silent → clear through the installed symlink); CI green on
+  the tip (run 50497632710). The premise itself was measured from the
+  box's journal: feed-fresh printed `STALE … 491.1 h old` every hour
+  through the 20-day blackout. Owner's one step, as on every unit ship:
+  `sudo ~/pi-cicd/install.sh` + `/etc/feed-watch.conf` for the live
+  paging. ≈35 tool calls; no gate blocks. The 01:00 devlog picks the
+  commit up tonight.
 
 ## Notes
 
