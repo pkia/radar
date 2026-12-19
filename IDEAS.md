@@ -370,11 +370,17 @@ measured premise first) — all under Proposed.)*
     their own verdict words. `systemd-analyze verify` accepts both
     units (the `~/.local/bin` symlink is install.sh's own line-109
     link, made now so the unit verifies against a real path).
-  - **CI green on the tip** (run 50497632710, `5683112`): the runner's
-    own byte-compile step for feed-watch succeeded, and the suite
-    printed **492 passed, 4 skipped** there (the three extra skips are
-    the Prometheus drills, no binary on runners — the same split as
-    every prior ship).
+  - **CI green on both tips** — pi-cicd `5683112` (run 50497632710): the
+    runner's own byte-compile step for feed-watch succeeded, and the
+    suite printed **492 passed, 4 skipped** there (the three extra skips
+    are the Prometheus drills, no binary on runners — the same split as
+    every prior ship); and the board commit (run 50497954989): the
+    runner's own Board lint step printed `11 commit ref(s) resolved in
+    radar, 182 unverified (156 repo not supplied, 26 row names no
+    repo), 0 out-of-scope` — the pi-cicd ref of this row counts
+    unverified on a runner that cannot see that repo, by design — with
+    the suite at 45 passed, 2 skipped (the two five-checkout tests, as
+    ever).
   - **Not claimed:** the units are **not installed** — the `/etc` copy
     and `/etc/feed-watch.conf` are the owner's `sudo ~/pi-cicd/
     install.sh` pass (cron mode blocks /etc writes by design), so no
