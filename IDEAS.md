@@ -26,6 +26,14 @@ found by web research and keep their source URL.
   show the same number — that page still 404s until the owner's
   `install.sh` pass lands the 11-05 console drop-in, so a picker should
   treat that clause as owner-gated rather than verify it by restarting.)
+  *(Measured 2026-12-20: the repo ships no non-manual restart path —
+  deploy/ holds only the worker and soak units and clusterctl has no
+  restart verb — so the restart itself is owner-gated the same way: the
+  loop's AGENTS.md forbids manual service restarts, and prior runs
+  declined it on exactly that ground. One owner command —
+  sudo systemctl restart cluster-coordinator — unblocks this row for the
+  next picker; the 11-17 note in IMPLEMENTATION.md is the precedent for
+  leaving it to the owner.)*
 
 - **personal-website — stop a devlog card drifting from its post**
   *(S; new in posts/2026-11-18.html)* — the feed and sitemap are gated
@@ -41,16 +49,6 @@ found by web research and keep their source URL.
   description, so a strict equality gate on either pair is red on
   arrival. The picker must either choose the pair and repair the tree in
   the same change, or define a tolerance that is written down.
-
-- **personal-website — generate the "Currently" panel from the
-  board** *(S; new in posts/2026-11-16.html)* — the panel and the radar
-  board say the same thing in two places, by hand, and they have
-  disagreed before. Next: a dev-time script that renders the panel lines
-  from the board's In progress and Proposed rows into the page, with the
-  character cap enforced by the script rather than by whoever is editing.
-  **Acceptance: editing a board row changes the regenerated panel text; a
-  description over the cap fails the script naming the row; running it
-  twice produces a byte-identical file.**
 
 - **personal-website — give the 16 findings reasons, so the 17th is
   visible** *(S; new in posts/2026-11-15.html)* — the external pass has a
@@ -292,12 +290,24 @@ rest now build on it:
 
 ## In progress
 
-*(none — 2026-12-19: the feed-tripwire paging row shipped this run, see
-Done. Pickable next: the 11-18 coordinator-restart row (its console-page clause is
-owner-gated), the personal-website Currently-panel and findings-allowlist
-rows, the pi-cicd freshness gauge, the fingerprint-demo deploy, the
-switch-l4t-gpu GPU baseline, and the 11-18 devlog-card gate (fix its
-measured premise first) — all under Proposed.)*
+- **personal-website — generate the "Currently" panel from the board** —
+  picked 2026-12-20 (the 12-20 devlog's second row: "the fourth
+  hand-write since that row was filed"; the top coordinator-restart row
+  is unpickable by the loop — its central action is a manual service
+  restart, see the annotation on that row). Repo ~/personal-website,
+  branch master: a dev-time tools/render_currently.py that renders the
+  panel's work lines from this board (In progress rows as
+  active (running) .service lines, Proposed rows as active (waiting)
+  .timer lines, one line per repo so no unit name repeats, at most three
+  work lines, SHIPPED/SKIPPED/RECORDED-DONE-stamped and prefixless rows
+  skipped, the location.service line preserved verbatim, the command
+  line and chrome untouched), the owner's ~160-char term-desc cap
+  enforced by the script, plus tests/test_render_currently.py and the
+  personal-website AGENTS.md panel-bullet update. **Acceptance: editing
+  a board row changes the regenerated panel text; a description over the
+  cap fails the script naming the row; running it twice produces a
+  byte-identical file.** Next: tests first, then the tool, then the live
+  render against this board.
 
 ## Done
 
