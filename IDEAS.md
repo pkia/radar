@@ -375,6 +375,18 @@ baseline — all under Proposed.)*
     radar checkout on runners), so the panel is tool-gated, not
     CI-gated. Tomorrow's 07:00 devlog run is the first to work from
     this state.
+  - **CI green on both tips, and the panel is live.** pkia.github.io
+    `8ccb704` (run 50636034414: the runner's own steps printed ruff
+    "All checks passed!", the Site house rules OK line, and **67 passed
+    in 17.26s**) and the content tip `36dddc6` (run 50636348516, same
+    steps green, Pages build deployed). radar `b93ad37` (run
+    50636288225: Board lint OK, 45 passed / 2 skipped — the two
+    five-checkout skips, as ever). A fresh curl of the live
+    https://pkia.github.io/ serves exactly the rendered panel —
+    cluster-prototype / personal-website / pi-cicd timers plus the
+    preserved location line, the hand-written devlog and streamhub
+    lines gone — so the first board-generated panel is on the live
+    site, not only in the drill.
   Repo: <https://github.com/pkia/pkia.github.io>.
 
 - **pi-cicd — the feed tripwire should page, not just exit** — done
@@ -5156,7 +5168,10 @@ Append-only, one line per run — including failures and no-ops.
   the owner's one edit), and the hand-written devlog/streamhub panel
   lines are gone by design (the board is the single source for work
   lines). The content commit regenerating the live page's panel from
-  the final board follows this line. ≈35 tool calls; one gate block
+  the final board is `36dddc6` (CI run 50636348516 green, Pages
+  deployed — a fresh curl of the live site serves the generated panel),
+  and this repo's board-tip CI run is 50636288225 (Board lint OK,
+  45 passed / 2 skipped). ≈35 tool calls; one gate block
   (the AGENTS.md write, complied with).
 
 ## Notes
