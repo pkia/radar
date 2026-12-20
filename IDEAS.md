@@ -290,26 +290,92 @@ rest now build on it:
 
 ## In progress
 
-- **personal-website — generate the "Currently" panel from the board** —
-  picked 2026-12-20 (the 12-20 devlog's second row: "the fourth
-  hand-write since that row was filed"; the top coordinator-restart row
-  is unpickable by the loop — its central action is a manual service
-  restart, see the annotation on that row). Repo ~/personal-website,
-  branch master: a dev-time tools/render_currently.py that renders the
-  panel's work lines from this board (In progress rows as
-  active (running) .service lines, Proposed rows as active (waiting)
-  .timer lines, one line per repo so no unit name repeats, at most three
-  work lines, SHIPPED/SKIPPED/RECORDED-DONE-stamped and prefixless rows
-  skipped, the location.service line preserved verbatim, the command
-  line and chrome untouched), the owner's ~160-char term-desc cap
-  enforced by the script, plus tests/test_render_currently.py and the
-  personal-website AGENTS.md panel-bullet update. **Acceptance: editing
-  a board row changes the regenerated panel text; a description over the
-  cap fails the script naming the row; running it twice produces a
-  byte-identical file.** Next: tests first, then the tool, then the live
-  render against this board.
+*(none — 2026-12-20: the Currently-panel row shipped this run, see
+Done. Pickable next: the coordinator-restart row only after the owner's
+restart (annotated owner-gated), the personal-website findings-allowlist
+and devlog-card-gate rows (fix its measured premise first), the pi-cicd
+freshness gauge and fingerprint-demo deploy, and the switch-l4t-gpu GPU
+baseline — all under Proposed.)*
 
 ## Done
+
+- **personal-website — generate the "Currently" panel from the board** —
+  done 2026-12-20 (the 12-20 devlog's second row, filed 11-16 and
+  restated today with "the fourth hand-write since that row was filed";
+  picked over the devlog's top row because the coordinator restart that
+  row needs is a manual service restart, which this loop's AGENTS.md
+  forbids — see the annotation now on that row and the Run log).
+  Shipped in pkia.github.io `8ccb704`:
+  - **tools/render_currently.py — the panel's one writer.** It reads the
+    radar board (default the sibling ../radar/IDEAS.md, `--board` to
+    override) and rewrites the work lines inside the page's single
+    `<ul class="term-out">`: In-progress rows render as
+    `<repo>.service active (running)`, Proposed rows as
+    `<repo>.timer active (waiting)`, one line per repo (a unit never
+    repeats; an In-progress row beats a Proposed row for the same
+    repo), at most three work lines, In-progress first then Proposed in
+    board order. Rows carrying SHIPPED/SKIPPED/RECORDED DONE stamps
+    (bold, case-insensitive — lowercase "shipped … see Done" prose
+    stamps included) are skipped and counted; rows whose title has no
+    "repo — " prefix are skipped with a stderr note. The
+    location.service line is preserved byte-for-byte — a page missing
+    it is a fault, because the tool preserves that line, it does not
+    invent it. Command line, closing prompt and window chrome are
+    never touched.
+  - **The 2026-09-12 panel caps are the tool's contract now.** Every
+    open row's term-desc (its title's idea phrase) must fit 160
+    characters (`--max-desc-chars`; zero and negatives refused with a
+    named message) or the render fails naming the row, before anything
+    is written; a board with no open rows refuses rather than writing
+    an empty panel; a term-out list holding content the tool does not
+    model (text between the `<li>` items) is refused rather than
+    silently dropped; an unreadable board or page fails naming the
+    path. The write is temp-file plus atomic rename, and a page
+    already up to date is not rewritten at all.
+  - **Acceptance, executed:** 19 tests in
+    `tests/test_render_currently.py`, full suite **67 passed** (48
+    existing + 19 new), also green under `PATH=/usr/bin:/bin` and ruff
+    E9,F63,F7,F82. Clause by clause, every test driving the real CLI
+    against fixture boards shaped like IDEAS.md (wrapped rows, effort
+    tags, stamps, the prefixless external bullets) and pages shaped
+    like the real panel: editing a rendered board row changes the panel
+    text and nothing else in the file; a 200-character idea fails rc 1
+    naming the row with the cap and leaves the page byte-identical; a
+    second run writes nothing and the file is byte-identical; stamped
+    rows never render; one line per repo with In-progress winning; a
+    missing location line fails rather than being invented; an empty
+    board refuses; a stray `<p>` inside the list refuses rather than
+    being dropped; `--dry-run` and the up-to-date case write nothing;
+    and the repo's own index.html renders from a fixture board with
+    the chrome byte-identical and the real location line preserved
+    verbatim. **Negative-controlled by execution:** with the tool moved
+    aside — before any commit could make the control vacuous, the
+    12-19 lesson — **all 19 new tests fail**; restored, all pass.
+  - **Live, against the real board while this row sat In-progress:**
+    one run rendered `personal-website.service active (running)`
+    "generate the "Currently" panel from the board" above
+    `cluster-prototype.timer` and `pi-cicd.timer` waiting, the location
+    line preserved, 22 stamped and 2 prefixless rows counted (the two
+    external bullets); the second run wrote nothing (md5 unchanged, "up
+    to date … no write"); `--dry-run` wrote nothing.
+  - **Not claimed, honestly:** the devlog job's AGENTS.md panel bullet
+    was **not updated — the write was blocked by the approval gate**
+    (a protected agent-instruction file; no interactive user in a cron
+    run, and no workaround attempted). The README's devlog-automation
+    section and the commit message document the script, and the
+    existing AGENTS.md wording ("update the lines to match … the radar
+    board's In progress / Proposed items") is satisfied by the
+    generated panel — but making "run the script, never hand-edit the
+    work lines" the documented procedure is the owner's one edit. The
+    hand-written devlog.timer / streamhub-api.service lines are gone
+    by design — the board is the single source for work lines now, and
+    live projects keep their homes in the #projects cards and the
+    day's post; if the owner wants them back that is a board/protocol
+    decision, not a patch. CI cannot render the real board (no sibling
+    radar checkout on runners), so the panel is tool-gated, not
+    CI-gated. Tomorrow's 07:00 devlog run is the first to work from
+    this state.
+  Repo: <https://github.com/pkia/pkia.github.io>.
 
 - **pi-cicd — the feed tripwire should page, not just exit** — done
   2026-12-19 (the 12-18 devlog's top **S**, restated 12-19 as the top row
@@ -5058,6 +5124,40 @@ Append-only, one line per run — including failures and no-ops.
   `sudo ~/pi-cicd/install.sh` + `/etc/feed-watch.conf` for the live
   paging. ≈35 tool calls; no gate blocks. The 01:00 devlog picks the
   commit up tonight.
+
+- 2026-12-20 — implementer run: synced the 12-20 devlog's radar list —
+  three rows (coordinator restart, Currently panel, freshness gauge),
+  all already Proposed, so nothing new was filed; 8+ actionable rows
+  meant no external search; repo evidence clean (all five trees clean,
+  CI green on every recent tip). The devlog's top row was NOT picked,
+  and the reason is now written on the row itself: restarting
+  cluster-coordinator is a manual service restart, which this loop's
+  AGENTS.md forbids, and measured this run the repo ships no
+  non-manual restart path (deploy/ holds only the worker and soak
+  units; clusterctl has no restart verb) — the row is annotated
+  owner-gated, one owner command away from pickable. Picked
+  **personal-website — generate the "Currently" panel from the board**
+  (the devlog's second row: "the fourth hand-write since that row was
+  filed") and shipped it in pkia.github.io `8ccb704`:
+  tools/render_currently.py renders the panel's work lines from the
+  board (In progress → .service running, Proposed → .timer waiting,
+  one line per repo, max three, stamped and prefixless rows skipped,
+  location line preserved verbatim, chrome untouched) with the
+  2026-09-12 160-char term-desc cap enforced by the tool — an over-cap
+  row fails the render naming the row. Evidence: 19 new tests, suite
+  **67 passed**, green under PATH=/usr/bin:/bin and ruff fatal rules;
+  negative control — all 19 fail with the tool moved aside; live drill
+  against the real board rendered this row (then In-progress) as a
+  running .service line above two waiting .timer lines and a second
+  run wrote nothing (md5 unchanged). Two honest blocks, both named on
+  the row: the devlog job's AGENTS.md panel bullet could not be
+  updated (protected agent-instruction file, approval-gated with no
+  cron approver; README and the commit message carry the convention —
+  the owner's one edit), and the hand-written devlog/streamhub panel
+  lines are gone by design (the board is the single source for work
+  lines). The content commit regenerating the live page's panel from
+  the final board follows this line. ≈35 tool calls; one gate block
+  (the AGENTS.md write, complied with).
 
 ## Notes
 

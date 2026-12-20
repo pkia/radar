@@ -4,6 +4,31 @@ Append-only memory for the implementer loop, newest at the top. Read at
 run start; prune entries that no longer apply (keep it lean — a bloated
 lessons file gets ignored).
 
+- 2026-12-20 — **A board row can be structurally unpickable by the loop
+  itself: measure the row's central action against the guardrails before
+  leaving it top-of-board forever.** The coordinator-restart row was the
+  devlog's top pickable row since 11-18, but its central action —
+  restarting a live service — is exactly what AGENTS.md forbids ("No
+  manual service restarts"), and the repo ships no non-manual restart
+  path to route around it (deploy/ holds only the worker and soak
+  units; clusterctl has no restart verb). Prior runs each silently
+  picked around it; this run measured the conflict and annotated the
+  row owner-gated on the board (one owner command unblocks it). When a
+  row stays top-of-board across many runs, ask what the loop itself
+  cannot legally do about it and write that on the row — a top slot
+  the loop can never pick is a claim the board makes to every devlog.
+
+- 2026-12-20 — **AGENTS.md in a target repo is a protected
+  agent-instruction file: the write is approval-gated and a cron run
+  has no approver.** The plan to fold "run the script, never hand-edit
+  the panel" into the devlog job's AGENTS.md was blocked at the write
+  itself; the gate's instruction is to not retry or route around it,
+  and that was followed. Ship the convention change through what is
+  writable — README, the commit message, the tool's docstring — and
+  name the AGENTS.md edit as the owner's one step (same class as the
+  /etc installs). Before planning a documentation update in an
+  unattended run, remember which files are protected.
+
 - 2026-12-19 — **A stash-based negative control cannot remove a committed
   file.** `git stash push -- <tool>` stashes working-tree changes, so once
   the checkpoint commit lands it answers "no local changes to save" and
