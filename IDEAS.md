@@ -290,30 +290,94 @@ rest now build on it:
 
 ## In progress
 
-- **personal-website — refuse to render the panel from a stale board**
-  *(S; new in posts/2026-12-21.html; picked 2026-12-21)* —
-  render_currently renders whatever the sibling radar checkout contains,
-  and nothing checks that checkout against its remote — a board pushed
-  from anywhere else would silently put stale work lines on the live
-  homepage, and the panel would look current while being wrong. Next:
-  before writing, compare the board file at HEAD with its remote ref
-  when a remote is reachable; offline, render but say so on stderr.
-  **Acceptance: a checkout deliberately left behind its remote fails the
-  render naming both shas and writes nothing; a level checkout renders
-  byte-identically to today's output; with no network the output is
-  unchanged apart from the warning.** *(Picked over the devlog's top row —
-  the freshness gauge — because its "panel shows it" clause is
-  infra-gated here, measured 2026-12-21: node_exporter runs but
-  /var/lib/node_exporter/textfile does not exist, no grafana unit is
-  installed, and the 11-05 console page 404s until the owner's install
-  pass; over the GPU baseline — its in-band run needs the live Switch;
-  and over the coordinator restart — owner-gated on its face. This row
-  instead protects the panel that went live yesterday and every clause
-  verifies on this box in one session: the tool at site tip 55dffa9 has
-  no remote check at all, and ~/radar sits level with origin/master at
-  c9ff15c, so the level path is provable against the real remote today.)*
+*(none — 2026-12-21: the stale-board row shipped this run, see Done.
+Pickable next: the freshness-gauge row only after the textfile/
+console infrastructure it assumes exists (measured absent this run —
+see the pick note on the Done entry), the fingerprint-demo deploy, the
+GPU baseline, the devlog-card gate (premise measured false), the
+findings allowlist, and the coordinator restart — owner-gated.)*
 
 ## Done
+
+- **personal-website — refuse to render the panel from a stale board** —
+  done 2026-12-21 (the 12-21 devlog's new row, filed and picked this
+  run, the direct follow-on to yesterday's panel ship; picked over the
+  devlog's top row because that row's "panel shows it" clause is
+  infra-gated here — measured before picking: node_exporter runs but
+  /var/lib/node_exporter/textfile does not exist, no grafana unit is
+  installed, and the 11-05 console page 404s until the owner's install
+  pass — while this row protects the panel that went live yesterday and
+  every clause verifies on this box in one session). Shipped in
+  pkia.github.io `a5704a0`:
+  - **The gate runs before anything is written.** `check_board_fresh()`
+    finds the board's git checkout, fetches its `origin`
+    (GIT_TERMINAL_PROMPT=0, 30 s timeout so the render can never hang),
+    and compares the board file's blob at `HEAD` with the same file at
+    `origin/<branch>`: differing blobs are a Fault naming **both full
+    commit shas**, and nothing is written — the exact case the row was
+    filed for, a checkout left behind its remote putting stale work
+    lines on the live homepage while looking current. Disagreement
+    fails closed in both directions: a checkout *ahead* of its remote
+    (an implementer run that died before pushing) renders board state
+    the published board does not hold, the same drift read from the
+    other side, and is pinned by its own test. A remote ahead only in
+    *other* files (the board blob itself identical) renders, with a
+    note.
+  - **"Offline, render but say so on stderr" is a warning, never a
+    silent pass.** Not a git checkout, an unreachable remote (git's
+    first stderr line is quoted, so the reason names the path), a
+    detached HEAD, or a board file not tracked at both refs — each
+    renders from the local board with a note that says the board was
+    not checked. A level checkout is silent and the page bytes are
+    exactly today's.
+  - **Acceptance, executed:** 6 new tests in
+    `tests/test_render_currently.py` (git fixtures — a bare `origin`
+    the checkout is level with, then advanced one commit), full suite
+    **73 passed** (67 + 6), also green under `PATH=/usr/bin:/bin` and
+    ruff fatal rules. Clause by clause: a checkout left behind by a
+    board change on the remote → rc 1 naming both shas, the page
+    byte-identical, no `.tmp` left; the same under `--dry-run`; a
+    level checkout renders the same bytes as a plain board file and
+    prints nothing on stderr while the plain file notes it was not
+    checked; a dead remote URL → rc 0, the warning quoting git's
+    reason and naming the path, output identical to the plain render;
+    a remote ahead in `LESSONS.md` only → renders with the "board file
+    is identical at both" note; a local commit not pushed → rc 1
+    naming both shas. **Negative-controlled by execution:** against
+    the pre-change tool (`git stash push -- tools/render_currently.py`)
+    **all 6 fail** — the old tool renders every case without a word;
+    byte-identity was also executed directly, `cmp`-identical level
+    and plain renders new tool vs pre-change tool.
+  - **Live, on the real repos:** the level path ran against the real
+    `~/radar` checkout and the real GitHub remote — the fetch succeeded
+    silently and the render wrote this row (then In-progress) as
+    `personal-website.service active (running)` above two waiting
+    `.timer` lines (the board pick `a894596` was pushed first so the
+    drill saw a level checkout); the behind path ran on a scratch
+    bare + clone of the real radar with the real board content
+    advanced one commit → rc 1, `HEAD a894596… vs origin/master
+    3bd966…`, page byte-identical, no temp file; the dead-remote path
+    on the same clone → the warning naming path and reason, rc 0,
+    render unchanged. Determinism closes the loop: a level render
+    after this board push writes the steady panel back, leaving the
+    homepage tree byte-identical to the morning deploy.
+  - **CI green on the tip** (run 50819222884, `a5704a0`): the runner's
+    own steps printed ruff "All checks passed!", the Site house rules
+    OK line, and **73 passed in 20.62s**; pages-build-deployment
+    50819219463 deployed.
+  - **Not claimed, honestly:** the 07:00 devlog job's AGENTS.md bullet
+    is still the owner's one edit (protected file, unchanged since
+    yesterday's ship — the README and the tool's docstring carry the
+    gate); the fetch needs the remote reachable at render time, and an
+    unreachable remote *renders* with a warning rather than refusing —
+    the row's own "offline, render but say so" clause, which trades a
+    possible stale render for a named warning; the guard compares
+    committed state, so a dirty working-tree board still renders as
+    today (a crashed run's uncommitted board edits remain the devlog
+    job's visibility problem, unchanged); and `git fetch` writes
+    remote-tracking refs inside the board's `.git` — additive, never
+    the working tree, but it is a write.
+  Repo: <https://github.com/pkia/pkia.github.io>.
 
 - **personal-website — generate the "Currently" panel from the board** —
   done 2026-12-20 (the 12-20 devlog's second row, filed 11-16 and
@@ -5189,6 +5253,36 @@ Append-only, one line per run — including failures and no-ops.
   and this repo's board-tip CI run is 50636288225 (Board lint OK,
   45 passed / 2 skipped). ≈35 tool calls; one gate block
   (the AGENTS.md write, complied with).
+
+- 2026-12-21 — implementer run: synced the 12-21 devlog's radar list —
+  two of its three rows were already Proposed; the new third row
+  (**refuse to render the panel from a stale board**) is this run's
+  pick, the direct follow-on to yesterday's panel ship. Picked over
+  the devlog's top row (the freshness gauge) because that row's "panel
+  shows it" clause is infra-gated on this box, measured before picking:
+  node_exporter runs but /var/lib/node_exporter/textfile does not
+  exist, no grafana unit is installed, and the 11-05 console page 404s
+  until the owner's install pass; repo evidence clean (all five trees
+  clean, CI green on every recent tip), no external search needed.
+  Shipped in pkia.github.io `a5704a0`: render_currently now fetches the
+  board checkout's remote before writing and refuses — rc 1, both
+  commit shas named, nothing written — when the board file at HEAD
+  differs from the remote tip's (fail-closed both directions: behind
+  or ahead); unreachable remote / not-a-checkout / detached HEAD
+  renders from the local board with a stderr note naming why it was
+  not checked. Evidence: 6 new tests, suite **73 passed**, green under
+  PATH=/usr/bin:/bin and ruff fatal rules; negative control — all 6
+  fail against the pre-change tool, and level/plain renders are
+  cmp-identical new tool vs old; live drills on the real radar
+  checkout and real GitHub remote (level: silent fetch, render;
+  behind: rc 1 naming a894596 vs 3bd966 with the page byte-identical;
+  dead remote: warning + render). CI run 50819222884 green
+  (**73 passed in 20.62s**, ruff and Site house rules OK),
+  pages-build-deployment 50819219463 deployed. The board pick commit
+  a894596 was pushed before implementing so the level drill ran
+  against a genuinely level checkout. Two lessons added (git error
+  reasons: first stderr line, not the last; measure an acceptance
+  clause's infrastructure before picking).
 
 ## Notes
 

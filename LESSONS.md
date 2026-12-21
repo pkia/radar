@@ -4,6 +4,28 @@ Append-only memory for the implementer loop, newest at the top. Read at
 run start; prune entries that no longer apply (keep it lean — a bloated
 lessons file gets ignored).
 
+- 2026-12-21 — **When a tool quotes git's failure reason, take the
+  FIRST non-empty stderr line, not the last.** git ends fetch errors
+  with a multi-line "Please make sure you have the correct access
+  rights / and the repository exists." tail, so a last-line extractor
+  reported the reason as "and the repository exists." — naming neither
+  the path nor the failure. The first line carries the actual fault
+  ("fatal: '<path>' does not appear to be a git repository"); pin it
+  with a test that asserts the quoted reason names the dead remote's
+  path, or the reason column silently becomes noise.
+
+- 2026-12-21 — **Measure an acceptance clause's infrastructure before
+  picking the row, not after.** The devlog's top row read "the panel
+  shows it" — one terminal call before picking found node_exporter
+  running but /var/lib/node_exporter/textfile absent, no grafana unit,
+  and the console page 404ing until the owner's install pass, so that
+  clause could not be verified this session; the row picked instead
+  had every clause on-box. An acceptance clause that names a surface
+  (panel, gauge, page, directory) is a claim about infrastructure:
+  check the surface exists before the pick, and when it does not,
+  either pick a different row or write the gate on the row so the next
+  picker does not rediscover it.
+
 - 2026-12-20 — **A board row can be structurally unpickable by the loop
   itself: measure the row's central action against the guardrails before
   leaving it top-of-board forever.** The coordinator-restart row was the
