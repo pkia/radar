@@ -290,12 +290,28 @@ rest now build on it:
 
 ## In progress
 
-*(none — 2026-12-20: the Currently-panel row shipped this run, see
-Done. Pickable next: the coordinator-restart row only after the owner's
-restart (annotated owner-gated), the personal-website findings-allowlist
-and devlog-card-gate rows (fix its measured premise first), the pi-cicd
-freshness gauge and fingerprint-demo deploy, and the switch-l4t-gpu GPU
-baseline — all under Proposed.)*
+- **personal-website — refuse to render the panel from a stale board**
+  *(S; new in posts/2026-12-21.html; picked 2026-12-21)* —
+  render_currently renders whatever the sibling radar checkout contains,
+  and nothing checks that checkout against its remote — a board pushed
+  from anywhere else would silently put stale work lines on the live
+  homepage, and the panel would look current while being wrong. Next:
+  before writing, compare the board file at HEAD with its remote ref
+  when a remote is reachable; offline, render but say so on stderr.
+  **Acceptance: a checkout deliberately left behind its remote fails the
+  render naming both shas and writes nothing; a level checkout renders
+  byte-identically to today's output; with no network the output is
+  unchanged apart from the warning.** *(Picked over the devlog's top row —
+  the freshness gauge — because its "panel shows it" clause is
+  infra-gated here, measured 2026-12-21: node_exporter runs but
+  /var/lib/node_exporter/textfile does not exist, no grafana unit is
+  installed, and the 11-05 console page 404s until the owner's install
+  pass; over the GPU baseline — its in-band run needs the live Switch;
+  and over the coordinator restart — owner-gated on its face. This row
+  instead protects the panel that went live yesterday and every clause
+  verifies on this box in one session: the tool at site tip 55dffa9 has
+  no remote check at all, and ~/radar sits level with origin/master at
+  c9ff15c, so the level path is provable against the real remote today.)*
 
 ## Done
 
