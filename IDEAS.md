@@ -352,8 +352,8 @@ findings allowlist, and the coordinator restart — owner-gated.)*
     `~/radar` checkout and the real GitHub remote — the fetch succeeded
     silently and the render wrote this row (then In-progress) as
     `personal-website.service active (running)` above two waiting
-    `.timer` lines (the board pick `a894596` was pushed first so the
-    drill saw a level checkout); the behind path ran on a scratch
+    `.timer` lines (the board pick — radar `a894596` — was pushed
+    first so the drill saw a level checkout); the behind path ran on a scratch
     bare + clone of the real radar with the real board content
     advanced one commit → rc 1, `HEAD a894596… vs origin/master
     3bd966…`, page byte-identical, no temp file; the dead-remote path
