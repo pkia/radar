@@ -50,17 +50,6 @@ found by web research and keep their source URL.
   arrival. The picker must either choose the pair and repair the tree in
   the same change, or define a tolerance that is written down.
 
-- **personal-website — give the 16 findings reasons, so the 17th is
-  visible** *(S; new in posts/2026-11-15.html)* — the external pass has a
-  destination (the run summary) and now a noise problem: on a clean tree
-  it lists the same WAF 403s and private-repo 404s every run, and a list
-  that always says 16 is a list nobody reads. Next: a committed
-  allowlist, one URL per line with a reason, consulted by the external
-  pass. **Acceptance: every current finding has a reason; a planted dead
-  URL appears in the summary and is not allowlisted; an allowlist entry
-  that stops being flagged is itself reported as stale; the gate stays
-  report-only either way.**
-
 - **pi-cicd — put the freshness verdict on the console page** *(S; new
   in posts/2026-11-15.html)* — `feed-fresh` measures the newest post's
   age against the 36-hour limit, prints one line, exits, and the number
@@ -72,7 +61,17 @@ found by web research and keep their source URL.
   byte-identical and the read-only guard still passes.**
 
 - **pi-cicd — deploy the fingerprint demo like everything else** *(S;
-  on-box; new in posts/2026-11-13.html)* — the fingerprint demo's unit
+  on-box; new in posts/2026-11-13.html)* — **SKIPPED 2026-12-22:
+  retired, two reasons, either one enough.** (1) The deployment target
+  is `pkia/fingerprint-demo`, which is not one of the five repos
+  AGENTS.md's deployment scope names — and the row's acceptance
+  requires committing broken/good builds *to that repo* and installing
+  its unit, so this is work on an out-of-list repo, not pi-cicd
+  tooling. (2) The demo itself is a Facebook-disguised page that
+  captures visitors' credentials, location and front-camera frames and
+  emails them; building unattended auto-deploy, health probes and
+  rollback for it is not work the implementer will do whatever the
+  scope says. Owner's call if ever. *The original row:* — the fingerprint demo's unit
   file is committed in its own repo but was installed by hand: no
   compile gate, no health probe, no rollback. Next: put it on pi-cicd's
   pull-based CD with a `/health` check on its port and automatic
@@ -290,12 +289,27 @@ rest now build on it:
 
 ## In progress
 
-*(none — 2026-12-21: the stale-board row shipped this run, see Done.
-Pickable next: the freshness-gauge row only after the textfile/
-console infrastructure it assumes exists (measured absent this run —
-see the pick note on the Done entry), the fingerprint-demo deploy, the
-GPU baseline, the devlog-card gate (premise measured false), the
-findings allowlist, and the coordinator restart — owner-gated.)*
+- **personal-website — give the 16 findings reasons, so the 17th is
+  visible** *(S; new in posts/2026-11-15.html; picked 2026-12-22 over
+  the fingerprint-demo row, retired this run, and the devlog-card row,
+  whose repair clause means rewriting 53 of the owner's hand-written
+  summaries)* — the external pass has a destination (the run summary)
+  and now a noise problem: on a clean tree it lists the same WAF 403s
+  and private-repo 404s every run, and a list that always says 16 is a
+  list nobody reads. Next: a committed allowlist, one URL per line with
+  a reason, consulted by the external pass. **Acceptance: every current
+  finding has a reason; a planted dead URL appears in the summary and is
+  not allowlisted; an allowlist entry that stops being flagged is itself
+  reported as stale; the gate stays report-only either way.**
+  *(Premise measured 2026-12-22 before the pick: the clean-tree run
+  flags **31** — 29 noise (raspberrypi.com ×15 and dl.acm/liquipedia/
+  oecd/globenewswire 403 even with a browser UA; peopleanalyst/
+  venturebeat/morphllm 429 likewise; seven pkia repos 404 because they
+  are private — cluster-prototype answers isPrivate:true) and **2
+  genuinely dead links that must stay findings**: selfh.st/survey/
+  2026-open/ and the github.blog disposable-compute post, both 404
+  with a browser UA too. Every clause verifies on this box in one
+  session.)*
 
 ## Done
 
