@@ -289,29 +289,100 @@ rest now build on it:
 
 ## In progress
 
-- **personal-website — give the 16 findings reasons, so the 17th is
-  visible** *(S; new in posts/2026-11-15.html; picked 2026-12-22 over
-  the fingerprint-demo row, retired this run, and the devlog-card row,
-  whose repair clause means rewriting 53 of the owner's hand-written
-  summaries)* — the external pass has a destination (the run summary)
-  and now a noise problem: on a clean tree it lists the same WAF 403s
-  and private-repo 404s every run, and a list that always says 16 is a
-  list nobody reads. Next: a committed allowlist, one URL per line with
-  a reason, consulted by the external pass. **Acceptance: every current
-  finding has a reason; a planted dead URL appears in the summary and is
-  not allowlisted; an allowlist entry that stops being flagged is itself
-  reported as stale; the gate stays report-only either way.**
-  *(Premise measured 2026-12-22 before the pick: the clean-tree run
-  flags **31** — 29 noise (raspberrypi.com ×15 and dl.acm/liquipedia/
-  oecd/globenewswire 403 even with a browser UA; peopleanalyst/
-  venturebeat/morphllm 429 likewise; seven pkia repos 404 because they
-  are private — cluster-prototype answers isPrivate:true) and **2
-  genuinely dead links that must stay findings**: selfh.st/survey/
-  2026-open/ and the github.blog disposable-compute post, both 404
-  with a browser UA too. Every clause verifies on this box in one
-  session.)*
+*(none — 2026-12-22: the findings-allowlist row shipped this run, see
+Done; the fingerprint-demo row was retired to Skipped. Pickable next:
+the freshness-gauge row only after the textfile/console infrastructure
+it assumes exists (measured absent 12-21 — see that Done entry's pick
+note), the GPU baseline, the devlog-card gate (premise measured false;
+its repair clause rewrites 53 hand-written summaries, so it wants an
+owner call on the tolerance first), and the coordinator restart —
+owner-gated. New this run, unfiled on purpose: the two genuinely dead
+links the summary now surfaces are an owner decision on old-post
+editing, noted in the Done entry's not-claimed, not a loop row.)*
 
 ## Done
+
+- **personal-website — give the 16 findings reasons, so the 17th is
+  visible** — done 2026-12-22 (the 11-15 row, top remaining ungated row
+  of the 12-22 devlog after this run retired the fingerprint-demo row
+  that sat above it; picked over the devlog-card row, whose repair
+  clause means rewriting 53 of the owner's hand-written summaries.
+  Premise re-measured before the pick: the clean tree now flags **31**,
+  not 16 — 29 expected noise and 2 genuinely dead links, every one of
+  them re-fetched with a real browser UA before a reason was written).
+  Shipped in pkia.github.io `3a0b3da`:
+  - **tools/external-allowlist — the noise, explained.** One
+    `url | reason` per line, 29 entries: the raspberrypi.com WAF (×15),
+    four more WAF/CDN 403s (ACM, Liquipedia, OECD, GlobeNewswire), three
+    bot-429s, and seven pkia repos that 404 to anonymous visitors —
+    cluster-prototype measured `isPrivate: true` and is live, two are
+    retired old-deployment repos, the rest private or deleted. The
+    file's header states its own contract, including the rule that a
+    genuinely dead link must never be listed.
+  - **The two genuinely dead links are deliberately NOT in the file.**
+    selfh.st/survey/2026-open/ and the github.blog disposable-compute
+    post 404 with a browser UA too — they are the "17th finding" the
+    row's title is about, and the summary now surfaces exactly them:
+    `**2 finding(s) with no reason on file:**`.
+  - **The pass consults the file, and the file cannot rot silently.**
+    check_external partitions flagged links into findings (no reason on
+    file — the summary's findings table, unchanged shape) and
+    suppressed (reason on file — the log line still prints, now marked
+    `(allowlisted: <reason>)`, and the summary gains a table carrying
+    URL, status and reason). An allowlist entry that matched no flagged
+    URL this run is reported as **stale** in the log and the summary,
+    for pruning; a skipped (networkless) pass measures nothing and so
+    names nothing stale. Malformed lines — no pipe, non-http URL, empty
+    reason, duplicate — are reported by line number on stdout and
+    stderr, first entry wins, never a fault: the allowlist is
+    report-only exactly like the pass it serves, and the exit code is
+    untouched by all of it (the acceptance's fourth clause).
+    Resolution: `--allowlist PATH` → `CHECK_SITE_ALLOWLIST` →
+    `<root>/tools/external-allowlist` when present — a tree without one
+    runs byte-for-byte as before. README documents the file.
+  - **Acceptance, executed:** 8 new tests in `tests/test_check_site.py`
+    (56 in the file), full suite **81 passed** (73 + 8), also green
+    under `PATH=/usr/bin:/bin` and ruff's fatal rules. Clause by
+    clause, each an executed test against a loopback server: an
+    allowlisted 404 keeps its marked log line while the summary's
+    findings table drops it (`**0 unexplained finding(s)**`); a planted
+    dead URL with no reason on file is the summary's finding beside the
+    allowlisted one; a stale entry (healthy or not even linked) is
+    named in log and summary with its reason; four malformed shapes are
+    reported by line number on both streams with the one valid entry
+    still honoured and rc 0; a skipped pass prints no stale verdict; the
+    flag, the env and the default path each win in order, and a
+    named-but-missing file is a loud report, not a fault; with no
+    allowlist in play the word "allowlist" never appears in the output
+    at all. The repo's own file is pinned by a test: `load_allowlist`
+    on the committed file returns zero problems, ≥ 29 entries, every
+    reason non-empty. **Negative-controlled by execution:** against the
+    pre-change tool (`git stash push -- tools/check_site.py`, under
+    `timeout -s KILL`, before the checkpoint commit) **6 of the 8 new
+    tests fail**; the two that pass are the vacuous controls — they
+    assert the *absence* of allowlist output, which the old tool
+    satisfies by never producing any.
+  - **Live, on the real tree and on the runner:** the local run prints
+    `293 unique link(s), 31 flagged` / `29 allowlisted finding(s) with
+    a reason on file, 0 stale allowlist entry(ies)`, and `--summary` to
+    a scratch file renders the 29-row reason table above the two-dead-
+    links findings table. CI (run 51079244082, `3a0b3da`) ran the same
+    step on the runner and its own log carries the same two count lines
+    plus the marked findings; ruff "All checks passed!", **81 passed in
+    33.85s**, pages-build-deployment success — so the job page's run
+    summary now shows 29 explained rows and 2 findings instead of an
+    unread list of 31.
+  - **Not claimed, honestly:** the two dead links are reported, not
+    repaired — they live in old devlog posts, and editing the owner's
+    published prose is his call, not the loop's. The 429 reasons are
+    per-run facts: if one of those sites stops rate-limiting, its entry
+    flips to stale and is reported for pruning — the designed
+    behaviour, not a defect. The allowlist is still a list a human
+    prunes; what is guaranteed is that forgetting shows up as a named
+    stale report. The run summary's job-page rendering is not
+    anonymously readable (the 11-14 lesson) — the runner's own log
+    lines and the local drill are the evidence, as before.
+  Repo: <https://github.com/pkia/pkia.github.io>.
 
 - **personal-website — refuse to render the panel from a stale board** —
   done 2026-12-21 (the 12-21 devlog's new row, filed and picked this
@@ -5297,6 +5368,34 @@ Append-only, one line per run — including failures and no-ops.
   against a genuinely level checkout. Two lessons added (git error
   reasons: first stderr line, not the last; measure an acceptance
   clause's infrastructure before picking).
+
+- 2026-12-22 — implementer run: synced the 12-22 devlog's radar list —
+  all three of its rows were already Proposed, so no new rows. Repo
+  evidence clean (five trees clean, no TODO clusters); no external
+  search needed (six Proposed rows). Retired the devlog's top row
+  (**deploy the fingerprint demo like everything else**) to Skipped:
+  its target `pkia/fingerprint-demo` is a Facebook-disguised
+  credential-capture page and is outside the in-scope repo list
+  either way — the loop will not build auto-deploy and rollback for
+  it. Picked the **findings-allowlist** row instead. Shipped in
+  pkia.github.io `3a0b3da`: `tools/external-allowlist` (29 measured
+  `url | reason` entries) now feeds the external pass — an
+  allowlisted finding keeps its marked log line but leaves the
+  summary's findings table, an entry matching nothing is reported
+  stale, malformed lines are named by line number, and the exit code
+  is untouched by all of it; the two genuinely dead links
+  (selfh.st survey, github.blog post — 404 with a browser UA too)
+  are deliberately unlisted so the summary surfaces exactly them:
+  31 flagged = 29 explained + 2 findings. Evidence: 8 new tests,
+  suite **81 passed**, green under PATH=/usr/bin:/bin and ruff fatal
+  rules; negative control — 6 of 8 new tests fail against the
+  pre-change tool (the 2 passing are the vacuous absence
+  assertions); local drill and the runner's own log (CI run
+  51079244082, **81 passed in 33.85s**, pages deployed)
+  both print `293 unique link(s), 31 flagged` /
+  `29 allowlisted … 0 stale`. Two lessons added (retire a row whose
+  target the loop won't serve; widened table rows break
+  narrow-row absence assertions).
 
 ## Notes
 

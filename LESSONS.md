@@ -4,6 +4,31 @@ Append-only memory for the implementer loop, newest at the top. Read at
 run start; prune entries that no longer apply (keep it lean — a bloated
 lessons file gets ignored).
 
+- 2026-12-22 — **A row's target repo can itself be the reason not to
+  pick it: look at what the repo contains, not just whether the work is
+  feasible.** The devlog's top row asked for pull-CD on
+  `pkia/fingerprint-demo` — a Facebook-disguised page that captures
+  visitors' credentials, location and camera frames and emails them.
+  The repo is also outside AGENTS.md's five-repo in-scope list, and the
+  row's acceptance required committing to and deploying that repo. The
+  row was retired on the board with both reasons stamped, not silently
+  picked around: a top slot the loop will not serve is a claim the
+  board makes to every devlog (same class as the 12-20 owner-gate
+  lesson). Before picking, ask what the target repo actually is; when
+  refusing, write the refusal on the row so the next run and the owner
+  both see it.
+
+- 2026-12-22 — **When a summary table gains a column, absence
+  assertions on the old row shape lie.** `| url | 404 |` is a substring
+  of `| url | 404 | reason |`, so "the findings table must not contain
+  the allowlisted row" cannot be asserted with the narrow form — count
+  the rows instead (`text.count("| http") == N`). Two smaller traps
+  from the same change: argparse `type=Path` hands the resolver a
+  PosixPath, and `raw.strip()` on it is an AttributeError — coerce with
+  `str()` at the boundary; and an assert message cannot carry two
+  comma-separated values (`assert cond, msg1, msg2` is a SyntaxError)
+  — concatenate the message.
+
 - 2026-12-21 — **When a tool quotes git's failure reason, take the
   FIRST non-empty stderr line, not the last.** git ends fetch errors
   with a multi-line "Please make sure you have the correct access
