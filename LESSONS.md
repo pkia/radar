@@ -4,6 +4,31 @@ Append-only memory for the implementer loop, newest at the top. Read at
 run start; prune entries that no longer apply (keep it lean — a bloated
 lessons file gets ignored).
 
+- 2026-12-23 — **The first tests/ dir in a repo whose CI runs "pytest
+  if tests exist" wakes every latent collection error in the tree.**
+  switch-l4t-gpu's gate was `compgen -G 'tests/test_*.py' && pytest -v` —
+  "no tests yet" since the repo's birth — so
+  gpu-llm/tools/referee_test.py (needs model weights no checkout has)
+  sat harmless forever; adding tests/ made root pytest collect it and
+  abort the whole suite at import, which would have been a red first
+  push. Scope collection in the same commit (pytest.ini
+  `testpaths = tests`, the reason written in the file), and run the
+  runner's exact command — `pytest` from the repo root, not
+  `pytest tests/` — before pushing: a targeted run hides what the
+  runner will collect.
+
+- 2026-12-23 — **A live clause can name hardware, and hardware has a
+  power state: probe it before committing the pick.** The GPU row's
+  "an in-band run" clause needs the Switch powered on; the Switch has
+  been off since 11-23 (clusterctl workers `last_seen` is the durable
+  signal; ping and ssh time out — while `ip neigh` still printed
+  REACHABLE, a stale cache, not liveness). The ship stayed sound because
+  the checker's fault path was executed against the real unreachable
+  host (exit 2 quoting ssh's own first stderr line) and the live step is
+  a named owner action — but the pick note was committed before the
+  probe. Probe every surface a clause names — file, unit, directory,
+  device — before the pick commit, not after.
+
 - 2026-12-22 — **A row's target repo can itself be the reason not to
   pick it: look at what the repo contains, not just whether the work is
   feasible.** The devlog's top row asked for pull-CD on

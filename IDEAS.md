@@ -300,30 +300,116 @@ rest now build on it:
 
 ## In progress
 
-- **switch-l4t-gpu — give the GPU numbers a baseline to defend** *(S;
-  on-box; new in posts/2026-11-02.html)* — picked 2026-12-23: named the
-  top pickable row by both the 12-23 devlog ("the one row left with no
-  gate in front of it") and the board's own pickable-next note, over
-  today's two new personal-website rows (both filed, both smaller, both
-  a session's work for a later run — first pick the row that has waited
-  seven weeks). The measured peaks — the FMA
-  ceiling, the SGEMM rates, the memory bandwidth — live in docs and
-  devlog posts, so drift is currently detected by a human remembering.
-  Next: a committed baseline JSON beside a checker that reruns the
-  standard kernels, compares within a band, and exits nonzero naming the
-  drifted metric and both numbers — the cheap tripwire for thermal
-  throttle, an nvpmodel surprise, or a bad build. **Acceptance: an
-  in-band run exits 0 and archives its measured JSON; a degraded run
-  (mocked or clock-capped) exits 1 naming the metric; the checker is
-  read-only on hardware state — no clock or model changes, ever.**
-  *(Pick measurements, 2026-12-23: repo = ~/switch-l4t-gpu-clone, CI is
-  lint+compileall+pytest-if-tests-exist, no tests/ yet; the suite speaks
-  `gpu_workload --json <ptx>` (deploy/cluster contract), one unit =
-  a few seconds on the Switch. Resume pointer if this run dies: repo
-  ~/switch-l4t-gpu-clone, branch main — checker + baseline + tests live
-  under tools/ and tests/, next step whatever is missing.)*
+*(none — 2026-12-23: the GPU-baseline row shipped this run, see Done; its
+live rerun waits on the Switch being powered on — measured off since
+11-23 (worker last_seen, ping/ssh timeout), so the first live in-band
+verdict is the owner's one physical step: power the Switch on, then
+`python3 tools/gpu_baseline.py` in ~/switch-l4t-gpu-clone. Pickable next:
+the two new 12-23 personal-website rows (the card-gate mechanical half;
+the reads no-repeat report-only pass), the freshness-gauge row still
+infra-gated (textfile collector measured absent 12-21), the devlog-card
+full row still owner-gated on the summary tolerance, and the coordinator
+restart — owner-gated.)*
 
 ## Done
+
+- **switch-l4t-gpu — give the GPU numbers a baseline to defend** —
+  done 2026-12-23 (the 11-02 row, named the top pickable row by both the
+  12-23 devlog — "the one row left with no gate in front of it" — and the
+  board's own pickable-next note; picked over the two new personal-website
+  rows filed this run, which stay Proposed for later). Shipped in
+  switch-l4t-gpu `130dc43`:
+  - **tools/gpu_baseline.json — the peaks, pinned.** The ten warm
+    native-clang numbers from docs/BENCHMARKS.md (sgemm/sgemm4/sgemm_opt
+    at 256/512/1024 + membw 22.1 GB/s) with their provenance in the file:
+    the source cites the docs' 2026-10-26/27 measurements, sgemm.1024 and
+    membw cross-confirmed by the live 2026-11-16 cluster unit
+    (cluster-prototype job 1317, worker switchlab: 64.6 GFLOPS / 21.3
+    GB/s), and the cold-sample evidence from that same unit
+    (sgemm.256=10.0, sgemm.512=23.4 cold) — the governor-ramp measurement
+    that shaped the warm-up design. The band is written down in the file:
+    ±25%, stated as a judgement, not a measured sigma, with the events it
+    exists to catch named (thermal throttle, a power-model/governor
+    change, an -O3-less build at ~30×).
+  - **tools/gpu_baseline.py — the tripwire.** Runs `gpu_workload --json`
+    (the deploy/cluster contract), validates the run (done sentinel, all
+    four golden-model verdicts CORRECT, all three timing families at
+    exactly 256/512/1024, membw numeric), compares the LAST of `--runs`
+    (default 2 — run 1 warms nvhost_podgov), archives each valid run's
+    raw JSON under `~/.local/state/gpu-baseline` (~ expanded at the
+    boundary, pinned by its own test), and exits **0** in band / **1**
+    drift / **2** unmeasurable — never a silent pass. Default runner:
+    ssh to the Switch worker (ev1@192.168.0.25, the cluster key) with
+    deploy/cluster's own GPU-home lookup (`$CLUSTER_GPU_HOME` →
+    `~/switch-l4t-gpu` → `~/gpu`), and no GPU home found is itself a
+    named fault (remote exit 3). `--runner` / `GPU_BASELINE_RUNNER`
+    takes any vantage point; `--band` is the drill override; the
+    committed band lives in the JSON.
+  - **Acceptance, executed:** 26 tests in tests/test_gpu_baseline.py
+    (this repo's first — its CI's pytest-if-tests-exist gate finally has
+    something to run), every one driving the real CLI in a subprocess
+    with a mocked runner; suite **26 passed** locally and on the runner.
+    Clause by clause: an in-band run exits 0 printing `10 metric(s) in
+    band` with its raw JSON archived byte-identical; two runs archive
+    both and compare the last (the stub counts its own invocations), and
+    a good-then-degraded pair still faults; a degraded run (mocked, the
+    row's own parenthetical) exits 1 with `DRIFT sgemm.1024` naming the
+    metric and both numbers (40.0 measured vs 64.6 baseline, -38.1%,
+    band ±25.0%) on stdout AND stderr, and the degraded run's JSON is
+    still archived as the evidence; the band edge is inclusive (exactly
+    -25.0% passes; 48.44 at ±25 faults); read-only on hardware state is
+    pinned three ways — a source scan (no nvpmodel / jetson_clocks /
+    tegrastats / systemctl / sudo / cpufreq / chmod / chown / modprobe /
+    mount, exactly one `subprocess.run` call site: the runner), a
+    write-scope test (nothing outside `--archive` is touched), and the
+    runner default itself only ever invokes `gpu_workload`. The
+    unmeasurable arms each have a test: runner failure (rc=7 named),
+    timeout, junk stdout, a WRONG verdict (named `sgemm=WRONG`, nothing
+    archived), a missing optional family (non-standard PTX), truncated
+    JSON, a missing size row, and a failed warm-up run warns on stderr
+    while the last run still decides. The committed baseline is pinned
+    to the docs by a test (load_baseline on the repo's own file equals
+    the docs table, bands sane, source cites docs/BENCHMARKS.md); a
+    typo'd metric key faults at load; the default runner is asserted
+    structurally (ssh, BatchMode, the worker, the three lookup
+    candidates, `--json`, the remote exit 3); env runner/baseline/
+    archive precedence, the HOME-expanded archive with no literal `~`
+    dir, and the whole suite green under `PATH=/usr/bin:/bin`.
+    **Negative-controlled by execution:** with tools/gpu_baseline.py
+    moved aside **all 26 tests fail**; restored, all pass.
+  - **Live on this box, honestly split:** the default ssh runner was
+    executed for real — the Switch is powered off (no ping, ssh timeout;
+    the cluster worker `switchlab` last heartbeated 2026-11-23) — and the
+    checker fails closed exactly as designed: `run 1/2 failed rc=255:
+    ssh: connect to host 192.168.0.25 port 22: Connection timed out`
+    (ssh's own first stderr line, the 12-21 lesson) then
+    `unmeasurable — the last run's runner failed (rc=255)`, exit 2 —
+    verified unpiped (the pipe first reported tail's 0, the 11-22 lesson
+    catching me live). The first live in-band verdict is the owner's one
+    physical step: power the Switch on, run
+    `python3 tools/gpu_baseline.py`.
+  - **CI green on the tip** (run 51353085284, `130dc43`): the runner's
+    own steps printed ruff "All checks passed!" and **26 passed in
+    1.57s** — this repo's CI has never run a test before ("no tests
+    yet" since birth).
+  - **One latent CI defect found and fixed in the same change:** adding
+    tests/ would have made root pytest collect
+    gpu-llm/tools/referee_test.py, which errors at import from any
+    clean checkout (its model weights are not in git) and aborts the
+    whole suite — `pytest.ini` (`testpaths = tests`) scopes collection,
+    with the reason written in the file and the explicit-path invocation
+    for the weights drill still working.
+  - **Not claimed, honestly:** no live GPU run — the hardware is off, so
+    the baseline is the docs' 10-26/27 warm numbers (cross-confirmed at
+    two metrics by the 11-16 unit), not a fresh measurement; if today's
+    Switch reads beyond ±25% the checker will say so by name, which is
+    its job, and the band is a one-file edit. The FMA peak (467.9
+    GFLOPS) is a gpu_test.c result outside the gpu_workload suite, so it
+    is not baseline-gated (documented in BENCHMARKS.md). The checker
+    never pages — it is a tripwire someone runs; wiring it to a timer or
+    ntfy is a separate row. The archive grows one file per run with no
+    rotation. The two new 12-23 devlog rows are filed and untouched.
+  Repo: <https://github.com/pkia/switch-l4t-gpu>.
 
 - **personal-website — give the 16 findings reasons, so the 17th is
   visible** — done 2026-12-22 (the 11-15 row, top remaining ungated row
@@ -5419,6 +5505,33 @@ Append-only, one line per run — including failures and no-ops.
   `29 allowlisted … 0 stale`. Two lessons added (retire a row whose
   target the loop won't serve; widened table rows break
   narrow-row absence assertions).
+
+- 2026-12-23 — implementer run: synced the 12-23 devlog's radar list —
+  two new rows filed (the card-gate mechanical half; the reads no-repeat
+  report-only pass; both personal-website **S**). Repo evidence: five
+  owned trees clean; one latent defect surfaced during implementation
+  (gpu-llm/tools/referee_test.py aborts root pytest collection from a
+  clean checkout — fixed with pytest.ini inside the ship). No external
+  search needed (5 open Proposed rows after the sync). Picked the
+  **GPU-baseline** row (named by both the devlog and the board's
+  pickable-next note; waited since 11-02). Shipped in switch-l4t-gpu
+  `130dc43`: tools/gpu_baseline.json (the docs' ten warm peaks pinned
+  with provenance, ±25% band written down as a judgement) +
+  tools/gpu_baseline.py (rerun gpu_workload --json, validate, compare
+  the last of 2 runs — run 1 warms the governor — archive raw JSONs,
+  exit 0/1/2 never silent; default runner = ssh to the Switch with
+  deploy/cluster's GPU-home lookup) + the repo's first tests (26, all
+  driving the real CLI with mocked runners; negative control: 26/26
+  fail with the tool moved aside). Evidence: local 26 passed, ruff
+  fatal rules clean, and the runner's own log — CI run 51353085284:
+  "All checks passed!", **26 passed in 1.57s** (this repo's CI ran no
+  tests before today). Live clause honestly open: the Switch is powered
+  off (cluster worker switchlab last seen 11-23; no ping, ssh timeout)
+  — the default ssh runner was executed for real and failed closed,
+  exit 2 naming ssh's own first stderr line; the first live in-band
+  verdict is the owner's power-on plus one command. Two lessons added
+  (first tests/ dir wakes latent collection errors; probe the hardware
+  a live clause names before committing the pick).
 
 ## Notes
 
