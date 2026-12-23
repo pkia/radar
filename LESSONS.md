@@ -4,6 +4,88 @@ Append-only memory for the implementer loop, newest at the top. Read at
 run start; prune entries that no longer apply (keep it lean — a bloated
 lessons file gets ignored).
 
+- 2026-12-22 — **A row's target repo can itself be the reason not to
+  pick it: look at what the repo contains, not just whether the work is
+  feasible.** The devlog's top row asked for pull-CD on
+  `pkia/fingerprint-demo` — a Facebook-disguised page that captures
+  visitors' credentials, location and camera frames and emails them.
+  The repo is also outside AGENTS.md's five-repo in-scope list, and the
+  row's acceptance required committing to and deploying that repo. The
+  row was retired on the board with both reasons stamped, not silently
+  picked around: a top slot the loop will not serve is a claim the
+  board makes to every devlog (same class as the 12-20 owner-gate
+  lesson). Before picking, ask what the target repo actually is; when
+  refusing, write the refusal on the row so the next run and the owner
+  both see it.
+
+- 2026-12-22 — **When a summary table gains a column, absence
+  assertions on the old row shape lie.** `| url | 404 |` is a substring
+  of `| url | 404 | reason |`, so "the findings table must not contain
+  the allowlisted row" cannot be asserted with the narrow form — count
+  the rows instead (`text.count("| http") == N`). Two smaller traps
+  from the same change: argparse `type=Path` hands the resolver a
+  PosixPath, and `raw.strip()` on it is an AttributeError — coerce with
+  `str()` at the boundary; and an assert message cannot carry two
+  comma-separated values (`assert cond, msg1, msg2` is a SyntaxError)
+  — concatenate the message.
+
+- 2026-12-21 — **When a tool quotes git's failure reason, take the
+  FIRST non-empty stderr line, not the last.** git ends fetch errors
+  with a multi-line "Please make sure you have the correct access
+  rights / and the repository exists." tail, so a last-line extractor
+  reported the reason as "and the repository exists." — naming neither
+  the path nor the failure. The first line carries the actual fault
+  ("fatal: '<path>' does not appear to be a git repository"); pin it
+  with a test that asserts the quoted reason names the dead remote's
+  path, or the reason column silently becomes noise.
+
+- 2026-12-21 — **Measure an acceptance clause's infrastructure before
+  picking the row, not after.** The devlog's top row read "the panel
+  shows it" — one terminal call before picking found node_exporter
+  running but /var/lib/node_exporter/textfile absent, no grafana unit,
+  and the console page 404ing until the owner's install pass, so that
+  clause could not be verified this session; the row picked instead
+  had every clause on-box. An acceptance clause that names a surface
+  (panel, gauge, page, directory) is a claim about infrastructure:
+  check the surface exists before the pick, and when it does not,
+  either pick a different row or write the gate on the row so the next
+  picker does not rediscover it.
+
+- 2026-12-20 — **A board row can be structurally unpickable by the loop
+  itself: measure the row's central action against the guardrails before
+  leaving it top-of-board forever.** The coordinator-restart row was the
+  devlog's top pickable row since 11-18, but its central action —
+  restarting a live service — is exactly what AGENTS.md forbids ("No
+  manual service restarts"), and the repo ships no non-manual restart
+  path to route around it (deploy/ holds only the worker and soak
+  units; clusterctl has no restart verb). Prior runs each silently
+  picked around it; this run measured the conflict and annotated the
+  row owner-gated on the board (one owner command unblocks it). When a
+  row stays top-of-board across many runs, ask what the loop itself
+  cannot legally do about it and write that on the row — a top slot
+  the loop can never pick is a claim the board makes to every devlog.
+
+- 2026-12-20 — **AGENTS.md in a target repo is a protected
+  agent-instruction file: the write is approval-gated and a cron run
+  has no approver.** The plan to fold "run the script, never hand-edit
+  the panel" into the devlog job's AGENTS.md was blocked at the write
+  itself; the gate's instruction is to not retry or route around it,
+  and that was followed. Ship the convention change through what is
+  writable — README, the commit message, the tool's docstring — and
+  name the AGENTS.md edit as the owner's one step (same class as the
+  /etc installs). Before planning a documentation update in an
+  unattended run, remember which files are protected.
+
+- 2026-12-19 — **A stash-based negative control cannot remove a committed
+  file.** `git stash push -- <tool>` stashes working-tree changes, so once
+  the checkpoint commit lands it answers "no local changes to save" and
+  the control silently becomes a green run of the new tests — the exact
+  opposite of its job. Run the stash control *before* the checkpoint
+  commit (the prior runs' order), or after it move the file aside and
+  restore it (`mv` + `git status` clean as the proof of restoration).
+  Same family as the 11-22 lesson: a control that cannot fail is not a
+  control; check it actually failed before citing it.
+
 - 2026-11-27 — **A counter that must reset on an event the ledger never
   records belongs in the state, not in the ledger's tail.** `fallbacks.log`
   gains a line only when a run fell back, so two fallbacks either side of a
@@ -693,3 +775,22 @@ still means "this row" after the next conversion. A scan/gate that pins a
   together. Also, when negative-controlling a tolerant checker, name which
   new tests pass against the old code and why: here 2 of 7 pass because
   the old checker never read scope at all, which is a control, not coverage.
+
+- 2026-11-28 — **a syntax the board itself describes must be matched
+  structurally, and a test that asserts the repo's own data belongs in the
+  commit that changes it.** Two traps, one run each. The new repo stamp is
+  written `(repo: pi-cicd)`, and the board row that *filed* the work quotes
+  that token inside backticks — so a substring regex counted 11 stamps where
+  the file had 10, and would have let the row that ships the feature bind
+  its own refs to whatever its prose mentioned. Match the whole line
+  (`^\s*\*?\(repo: …\)\*?\s*$`), then plant a test whose row quotes the token
+  in a sentence and assert it binds nothing. Second: pushing the tool + tests
+  checkpoint on its own turned CI red, because the new test reads this
+  repo's board and the stamps were still in the working tree. If a test's
+  fixture is the tracked file itself, ship the file change in the same
+  commit (or the checkpoint is red for a reason that is not a defect).
+  Related environment fact, measured: `gh api repos/pkia/pi-cicd/commits/<sha>`
+  resolves August commits that the clone does not have and cannot fetch —
+  the repo's pre-migration history hangs off no branch or tag, and
+  `git fetch origin <sha>` answers *couldn't find remote ref*. An API answer
+  is not evidence the checkout can verify the ref.

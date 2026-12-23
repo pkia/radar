@@ -13,6 +13,29 @@ found by web research and keep their source URL.
 
 ## Proposed
 
+- **personal-website — gate the mechanical half of the devlog cards**
+  *(S; new in posts/2026-12-23.html)* — the 11-18 card row is owner-gated
+  on the summary tolerance (its repair clause rewrites 53 hand-written
+  summaries); this is the half that needs no call: gate only what is
+  mechanical. Card titles against each post's `<h1>` (measured 80/80
+  matching on arrival, so the gate lands green, not red), newest card
+  first, and the card list 1:1 with `blog/posts/`; summaries untouched.
+  **Acceptance: a card whose title drifts one word fails naming both
+  files and the line; a matching card passes; a post with no card fails;
+  a card whose post does not exist fails; summaries are never compared.**
+
+- **personal-website — enforce the reads no-repeat rule, report-only**
+  *(S; new in posts/2026-12-23.html)* — premise measured by the devlog
+  job this morning: 253 unique external links across the reads sections
+  of 91 posts, and 11 of them repeat (one three times) — the daily job
+  greps the archive before choosing reads, but nothing checks it, and
+  the measurement says the grep has been imperfect for a while. Next: a
+  report-only pass in check_site that lists each repeated reads URL with
+  the posts that carry it — the allowlist pattern again: visible, never
+  fatal, and pruning the owner's published prose stays his call.
+  **Acceptance: a planted repeat is reported naming both posts; a clean
+  tree reports none.**
+
 - **cluster-prototype — restart the coordinator and prove the counter
   moves** *(S; on-box; new in posts/2026-11-18.html)* — the 11-17 store
   fix (`units_done` bumped in `post_result`) is on disk and not in the
@@ -26,6 +49,14 @@ found by web research and keep their source URL.
   show the same number — that page still 404s until the owner's
   `install.sh` pass lands the 11-05 console drop-in, so a picker should
   treat that clause as owner-gated rather than verify it by restarting.)
+  *(Measured 2026-12-20: the repo ships no non-manual restart path —
+  deploy/ holds only the worker and soak units and clusterctl has no
+  restart verb — so the restart itself is owner-gated the same way: the
+  loop's AGENTS.md forbids manual service restarts, and prior runs
+  declined it on exactly that ground. One owner command —
+  sudo systemctl restart cluster-coordinator — unblocks this row for the
+  next picker; the 11-17 note in IMPLEMENTATION.md is the precedent for
+  leaving it to the owner.)*
 
 - **personal-website — stop a devlog card drifting from its post**
   *(S; new in posts/2026-11-18.html)* — the feed and sitemap are gated
@@ -42,27 +73,6 @@ found by web research and keep their source URL.
   arrival. The picker must either choose the pair and repair the tree in
   the same change, or define a tolerance that is written down.
 
-- **personal-website — generate the "Currently" panel from the
-  board** *(S; new in posts/2026-11-16.html)* — the panel and the radar
-  board say the same thing in two places, by hand, and they have
-  disagreed before. Next: a dev-time script that renders the panel lines
-  from the board's In progress and Proposed rows into the page, with the
-  character cap enforced by the script rather than by whoever is editing.
-  **Acceptance: editing a board row changes the regenerated panel text; a
-  description over the cap fails the script naming the row; running it
-  twice produces a byte-identical file.**
-
-- **personal-website — give the 16 findings reasons, so the 17th is
-  visible** *(S; new in posts/2026-11-15.html)* — the external pass has a
-  destination (the run summary) and now a noise problem: on a clean tree
-  it lists the same WAF 403s and private-repo 404s every run, and a list
-  that always says 16 is a list nobody reads. Next: a committed
-  allowlist, one URL per line with a reason, consulted by the external
-  pass. **Acceptance: every current finding has a reason; a planted dead
-  URL appears in the summary and is not allowlisted; an allowlist entry
-  that stops being flagged is itself reported as stale; the gate stays
-  report-only either way.**
-
 - **pi-cicd — put the freshness verdict on the console page** *(S; new
   in posts/2026-11-15.html)* — `feed-fresh` measures the newest post's
   age against the 36-hour limit, prints one line, exits, and the number
@@ -74,7 +84,17 @@ found by web research and keep their source URL.
   byte-identical and the read-only guard still passes.**
 
 - **pi-cicd — deploy the fingerprint demo like everything else** *(S;
-  on-box; new in posts/2026-11-13.html)* — the fingerprint demo's unit
+  on-box; new in posts/2026-11-13.html)* — **SKIPPED 2026-12-22:
+  retired, two reasons, either one enough.** (1) The deployment target
+  is `pkia/fingerprint-demo`, which is not one of the five repos
+  AGENTS.md's deployment scope names — and the row's acceptance
+  requires committing broken/good builds *to that repo* and installing
+  its unit, so this is work on an out-of-list repo, not pi-cicd
+  tooling. (2) The demo itself is a Facebook-disguised page that
+  captures visitors' credentials, location and front-camera frames and
+  emails them; building unattended auto-deploy, health probes and
+  rollback for it is not work the implementer will do whatever the
+  scope says. Owner's call if ever. *The original row:* — the fingerprint demo's unit
   file is committed in its own repo but was installed by hand: no
   compile gate, no health probe, no rollback. Next: put it on pi-cicd's
   pull-based CD with a `/health` check on its port and automatic
@@ -104,18 +124,6 @@ found by web research and keep their source URL.
 - **switch-l4t-gpu — stop tracking bytecode** —
   **SHIPPED 2026-11-07, see Done** (switch-l4t-gpu `f416b56`; CI green,
   run 42379848040).
-
-- **switch-l4t-gpu — give the GPU numbers a baseline to defend** *(S;
-  on-box; new in posts/2026-11-02.html)* — the measured peaks — the FMA
-  ceiling, the SGEMM rates, the memory bandwidth — live in docs and
-  devlog posts, so drift is currently detected by a human remembering.
-  Next: a committed baseline JSON beside a checker that reruns the
-  standard kernels, compares within a band, and exits nonzero naming the
-  drifted metric and both numbers — the cheap tripwire for thermal
-  throttle, an nvpmodel surprise, or a bad build. **Acceptance: an
-  in-band run exits 0 and archives its measured JSON; a degraded run
-  (mocked or clock-capped) exits 1 naming the metric; the checker is
-  read-only on hardware state — no clock or model changes, ever.**
 
 - **personal-website — make the site's house rules executable** —
   **SHIPPED 2026-11-04, see Done** (pkia.github.io `08b4572` + `3e275ca`;
@@ -292,14 +300,461 @@ rest now build on it:
 
 ## In progress
 
-*(none — 2026-11-28: the repo-stamp row shipped this run, see Done.
-Pickable next: the 11-18 coordinator-restart row (its console-page clause is
-owner-gated), the personal-website Currently-panel and findings-allowlist
-rows, the pi-cicd freshness gauge, the fingerprint-demo deploy, the
-switch-l4t-gpu GPU baseline, and the 11-18 devlog-card gate (fix its
-measured premise first) — all under Proposed.)*
+*(none — 2026-12-23: the GPU-baseline row shipped this run, see Done; its
+live rerun waits on the Switch being powered on — measured off since
+11-23 (worker last_seen, ping/ssh timeout), so the first live in-band
+verdict is the owner's one physical step: power the Switch on, then
+`python3 tools/gpu_baseline.py` in ~/switch-l4t-gpu-clone. Pickable next:
+the two new 12-23 personal-website rows (the card-gate mechanical half;
+the reads no-repeat report-only pass), the freshness-gauge row still
+infra-gated (textfile collector measured absent 12-21), the devlog-card
+full row still owner-gated on the summary tolerance, and the coordinator
+restart — owner-gated.)*
 
 ## Done
+
+- **switch-l4t-gpu — give the GPU numbers a baseline to defend** —
+  done 2026-12-23 (the 11-02 row, named the top pickable row by both the
+  12-23 devlog — "the one row left with no gate in front of it" — and the
+  board's own pickable-next note; picked over the two new personal-website
+  rows filed this run, which stay Proposed for later). Shipped in
+  switch-l4t-gpu `130dc43`:
+  - **tools/gpu_baseline.json — the peaks, pinned.** The ten warm
+    native-clang numbers from docs/BENCHMARKS.md (sgemm/sgemm4/sgemm_opt
+    at 256/512/1024 + membw 22.1 GB/s) with their provenance in the file:
+    the source cites the docs' 2026-10-26/27 measurements, sgemm.1024 and
+    membw cross-confirmed by the live 2026-11-16 cluster unit
+    (cluster-prototype job 1317, worker switchlab: 64.6 GFLOPS / 21.3
+    GB/s), and the cold-sample evidence from that same unit
+    (sgemm.256=10.0, sgemm.512=23.4 cold) — the governor-ramp measurement
+    that shaped the warm-up design. The band is written down in the file:
+    ±25%, stated as a judgement, not a measured sigma, with the events it
+    exists to catch named (thermal throttle, a power-model/governor
+    change, an -O3-less build at ~30×).
+  - **tools/gpu_baseline.py — the tripwire.** Runs `gpu_workload --json`
+    (the deploy/cluster contract), validates the run (done sentinel, all
+    four golden-model verdicts CORRECT, all three timing families at
+    exactly 256/512/1024, membw numeric), compares the LAST of `--runs`
+    (default 2 — run 1 warms nvhost_podgov), archives each valid run's
+    raw JSON under `~/.local/state/gpu-baseline` (~ expanded at the
+    boundary, pinned by its own test), and exits **0** in band / **1**
+    drift / **2** unmeasurable — never a silent pass. Default runner:
+    ssh to the Switch worker (ev1@192.168.0.25, the cluster key) with
+    deploy/cluster's own GPU-home lookup (`$CLUSTER_GPU_HOME` →
+    `~/switch-l4t-gpu` → `~/gpu`), and no GPU home found is itself a
+    named fault (remote exit 3). `--runner` / `GPU_BASELINE_RUNNER`
+    takes any vantage point; `--band` is the drill override; the
+    committed band lives in the JSON.
+  - **Acceptance, executed:** 26 tests in tests/test_gpu_baseline.py
+    (this repo's first — its CI's pytest-if-tests-exist gate finally has
+    something to run), every one driving the real CLI in a subprocess
+    with a mocked runner; suite **26 passed** locally and on the runner.
+    Clause by clause: an in-band run exits 0 printing `10 metric(s) in
+    band` with its raw JSON archived byte-identical; two runs archive
+    both and compare the last (the stub counts its own invocations), and
+    a good-then-degraded pair still faults; a degraded run (mocked, the
+    row's own parenthetical) exits 1 with `DRIFT sgemm.1024` naming the
+    metric and both numbers (40.0 measured vs 64.6 baseline, -38.1%,
+    band ±25.0%) on stdout AND stderr, and the degraded run's JSON is
+    still archived as the evidence; the band edge is inclusive (exactly
+    -25.0% passes; 48.44 at ±25 faults); read-only on hardware state is
+    pinned three ways — a source scan (no nvpmodel / jetson_clocks /
+    tegrastats / systemctl / sudo / cpufreq / chmod / chown / modprobe /
+    mount, exactly one `subprocess.run` call site: the runner), a
+    write-scope test (nothing outside `--archive` is touched), and the
+    runner default itself only ever invokes `gpu_workload`. The
+    unmeasurable arms each have a test: runner failure (rc=7 named),
+    timeout, junk stdout, a WRONG verdict (named `sgemm=WRONG`, nothing
+    archived), a missing optional family (non-standard PTX), truncated
+    JSON, a missing size row, and a failed warm-up run warns on stderr
+    while the last run still decides. The committed baseline is pinned
+    to the docs by a test (load_baseline on the repo's own file equals
+    the docs table, bands sane, source cites docs/BENCHMARKS.md); a
+    typo'd metric key faults at load; the default runner is asserted
+    structurally (ssh, BatchMode, the worker, the three lookup
+    candidates, `--json`, the remote exit 3); env runner/baseline/
+    archive precedence, the HOME-expanded archive with no literal `~`
+    dir, and the whole suite green under `PATH=/usr/bin:/bin`.
+    **Negative-controlled by execution:** with tools/gpu_baseline.py
+    moved aside **all 26 tests fail**; restored, all pass.
+  - **Live on this box, honestly split:** the default ssh runner was
+    executed for real — the Switch is powered off (no ping, ssh timeout;
+    the cluster worker `switchlab` last heartbeated 2026-11-23) — and the
+    checker fails closed exactly as designed: `run 1/2 failed rc=255:
+    ssh: connect to host 192.168.0.25 port 22: Connection timed out`
+    (ssh's own first stderr line, the 12-21 lesson) then
+    `unmeasurable — the last run's runner failed (rc=255)`, exit 2 —
+    verified unpiped (the pipe first reported tail's 0, the 11-22 lesson
+    catching me live). The first live in-band verdict is the owner's one
+    physical step: power the Switch on, run
+    `python3 tools/gpu_baseline.py`.
+  - **CI green on the tip** (run 51353085284, `130dc43`): the runner's
+    own steps printed ruff "All checks passed!" and **26 passed in
+    1.57s** — this repo's CI has never run a test before ("no tests
+    yet" since birth).
+  - **One latent CI defect found and fixed in the same change:** adding
+    tests/ would have made root pytest collect
+    gpu-llm/tools/referee_test.py, which errors at import from any
+    clean checkout (its model weights are not in git) and aborts the
+    whole suite — `pytest.ini` (`testpaths = tests`) scopes collection,
+    with the reason written in the file and the explicit-path invocation
+    for the weights drill still working.
+  - **Not claimed, honestly:** no live GPU run — the hardware is off, so
+    the baseline is the docs' 10-26/27 warm numbers (cross-confirmed at
+    two metrics by the 11-16 unit), not a fresh measurement; if today's
+    Switch reads beyond ±25% the checker will say so by name, which is
+    its job, and the band is a one-file edit. The FMA peak (467.9
+    GFLOPS) is a gpu_test.c result outside the gpu_workload suite, so it
+    is not baseline-gated (documented in BENCHMARKS.md). The checker
+    never pages — it is a tripwire someone runs; wiring it to a timer or
+    ntfy is a separate row. The archive grows one file per run with no
+    rotation. The two new 12-23 devlog rows are filed and untouched.
+  Repo: <https://github.com/pkia/switch-l4t-gpu>.
+
+- **personal-website — give the 16 findings reasons, so the 17th is
+  visible** — done 2026-12-22 (the 11-15 row, top remaining ungated row
+  of the 12-22 devlog after this run retired the fingerprint-demo row
+  that sat above it; picked over the devlog-card row, whose repair
+  clause means rewriting 53 of the owner's hand-written summaries.
+  Premise re-measured before the pick: the clean tree now flags **31**,
+  not 16 — 29 expected noise and 2 genuinely dead links, every one of
+  them re-fetched with a real browser UA before a reason was written).
+  Shipped in pkia.github.io `3a0b3da`:
+  - **tools/external-allowlist — the noise, explained.** One
+    `url | reason` per line, 29 entries: the raspberrypi.com WAF (×15),
+    four more WAF/CDN 403s (ACM, Liquipedia, OECD, GlobeNewswire), three
+    bot-429s, and seven pkia repos that 404 to anonymous visitors —
+    cluster-prototype measured `isPrivate: true` and is live, two are
+    retired old-deployment repos, the rest private or deleted. The
+    file's header states its own contract, including the rule that a
+    genuinely dead link must never be listed.
+  - **The two genuinely dead links are deliberately NOT in the file.**
+    selfh.st/survey/2026-open/ and the github.blog disposable-compute
+    post 404 with a browser UA too — they are the "17th finding" the
+    row's title is about, and the summary now surfaces exactly them:
+    `**2 finding(s) with no reason on file:**`.
+  - **The pass consults the file, and the file cannot rot silently.**
+    check_external partitions flagged links into findings (no reason on
+    file — the summary's findings table, unchanged shape) and
+    suppressed (reason on file — the log line still prints, now marked
+    `(allowlisted: <reason>)`, and the summary gains a table carrying
+    URL, status and reason). An allowlist entry that matched no flagged
+    URL this run is reported as **stale** in the log and the summary,
+    for pruning; a skipped (networkless) pass measures nothing and so
+    names nothing stale. Malformed lines — no pipe, non-http URL, empty
+    reason, duplicate — are reported by line number on stdout and
+    stderr, first entry wins, never a fault: the allowlist is
+    report-only exactly like the pass it serves, and the exit code is
+    untouched by all of it (the acceptance's fourth clause).
+    Resolution: `--allowlist PATH` → `CHECK_SITE_ALLOWLIST` →
+    `<root>/tools/external-allowlist` when present — a tree without one
+    runs byte-for-byte as before. README documents the file.
+  - **Acceptance, executed:** 8 new tests in `tests/test_check_site.py`
+    (56 in the file), full suite **81 passed** (73 + 8), also green
+    under `PATH=/usr/bin:/bin` and ruff's fatal rules. Clause by
+    clause, each an executed test against a loopback server: an
+    allowlisted 404 keeps its marked log line while the summary's
+    findings table drops it (`**0 unexplained finding(s)**`); a planted
+    dead URL with no reason on file is the summary's finding beside the
+    allowlisted one; a stale entry (healthy or not even linked) is
+    named in log and summary with its reason; four malformed shapes are
+    reported by line number on both streams with the one valid entry
+    still honoured and rc 0; a skipped pass prints no stale verdict; the
+    flag, the env and the default path each win in order, and a
+    named-but-missing file is a loud report, not a fault; with no
+    allowlist in play the word "allowlist" never appears in the output
+    at all. The repo's own file is pinned by a test: `load_allowlist`
+    on the committed file returns zero problems, ≥ 29 entries, every
+    reason non-empty. **Negative-controlled by execution:** against the
+    pre-change tool (`git stash push -- tools/check_site.py`, under
+    `timeout -s KILL`, before the checkpoint commit) **6 of the 8 new
+    tests fail**; the two that pass are the vacuous controls — they
+    assert the *absence* of allowlist output, which the old tool
+    satisfies by never producing any.
+  - **Live, on the real tree and on the runner:** the local run prints
+    `293 unique link(s), 31 flagged` / `29 allowlisted finding(s) with
+    a reason on file, 0 stale allowlist entry(ies)`, and `--summary` to
+    a scratch file renders the 29-row reason table above the two-dead-
+    links findings table. CI (run 51079244082, `3a0b3da`) ran the same
+    step on the runner and its own log carries the same two count lines
+    plus the marked findings; ruff "All checks passed!", **81 passed in
+    33.85s**, pages-build-deployment success — so the job page's run
+    summary now shows 29 explained rows and 2 findings instead of an
+    unread list of 31.
+  - **Not claimed, honestly:** the two dead links are reported, not
+    repaired — they live in old devlog posts, and editing the owner's
+    published prose is his call, not the loop's. The 429 reasons are
+    per-run facts: if one of those sites stops rate-limiting, its entry
+    flips to stale and is reported for pruning — the designed
+    behaviour, not a defect. The allowlist is still a list a human
+    prunes; what is guaranteed is that forgetting shows up as a named
+    stale report. The run summary's job-page rendering is not
+    anonymously readable (the 11-14 lesson) — the runner's own log
+    lines and the local drill are the evidence, as before.
+  Repo: <https://github.com/pkia/pkia.github.io>.
+
+- **personal-website — refuse to render the panel from a stale board** —
+  done 2026-12-21 (the 12-21 devlog's new row, filed and picked this
+  run, the direct follow-on to yesterday's panel ship; picked over the
+  devlog's top row because that row's "panel shows it" clause is
+  infra-gated here — measured before picking: node_exporter runs but
+  /var/lib/node_exporter/textfile does not exist, no grafana unit is
+  installed, and the 11-05 console page 404s until the owner's install
+  pass — while this row protects the panel that went live yesterday and
+  every clause verifies on this box in one session). Shipped in
+  pkia.github.io `a5704a0`:
+  - **The gate runs before anything is written.** `check_board_fresh()`
+    finds the board's git checkout, fetches its `origin`
+    (GIT_TERMINAL_PROMPT=0, 30 s timeout so the render can never hang),
+    and compares the board file's blob at `HEAD` with the same file at
+    `origin/<branch>`: differing blobs are a Fault naming **both full
+    commit shas**, and nothing is written — the exact case the row was
+    filed for, a checkout left behind its remote putting stale work
+    lines on the live homepage while looking current. Disagreement
+    fails closed in both directions: a checkout *ahead* of its remote
+    (an implementer run that died before pushing) renders board state
+    the published board does not hold, the same drift read from the
+    other side, and is pinned by its own test. A remote ahead only in
+    *other* files (the board blob itself identical) renders, with a
+    note.
+  - **"Offline, render but say so on stderr" is a warning, never a
+    silent pass.** Not a git checkout, an unreachable remote (git's
+    first stderr line is quoted, so the reason names the path), a
+    detached HEAD, or a board file not tracked at both refs — each
+    renders from the local board with a note that says the board was
+    not checked. A level checkout is silent and the page bytes are
+    exactly today's.
+  - **Acceptance, executed:** 6 new tests in
+    `tests/test_render_currently.py` (git fixtures — a bare `origin`
+    the checkout is level with, then advanced one commit), full suite
+    **73 passed** (67 + 6), also green under `PATH=/usr/bin:/bin` and
+    ruff fatal rules. Clause by clause: a checkout left behind by a
+    board change on the remote → rc 1 naming both shas, the page
+    byte-identical, no `.tmp` left; the same under `--dry-run`; a
+    level checkout renders the same bytes as a plain board file and
+    prints nothing on stderr while the plain file notes it was not
+    checked; a dead remote URL → rc 0, the warning quoting git's
+    reason and naming the path, output identical to the plain render;
+    a remote ahead in `LESSONS.md` only → renders with the "board file
+    is identical at both" note; a local commit not pushed → rc 1
+    naming both shas. **Negative-controlled by execution:** against
+    the pre-change tool (`git stash push -- tools/render_currently.py`)
+    **all 6 fail** — the old tool renders every case without a word;
+    byte-identity was also executed directly, `cmp`-identical level
+    and plain renders new tool vs pre-change tool.
+  - **Live, on the real repos:** the level path ran against the real
+    `~/radar` checkout and the real GitHub remote — the fetch succeeded
+    silently and the render wrote this row (then In-progress) as
+    `personal-website.service active (running)` above two waiting
+    `.timer` lines (the board pick — radar `a894596` — was pushed
+    first so the drill saw a level checkout); the behind path ran on a scratch
+    bare + clone of the real radar with the real board content
+    advanced one commit → rc 1, `HEAD a894596… vs origin/master
+    3bd966…`, page byte-identical, no temp file; the dead-remote path
+    on the same clone → the warning naming path and reason, rc 0,
+    render unchanged. Determinism closes the loop: a level render
+    after this board push writes the steady panel back, leaving the
+    homepage tree byte-identical to the morning deploy.
+  - **CI green on the tip** (run 50819222884, `a5704a0`): the runner's
+    own steps printed ruff "All checks passed!", the Site house rules
+    OK line, and **73 passed in 20.62s**; pages-build-deployment
+    50819219463 deployed.
+  - **Not claimed, honestly:** the 07:00 devlog job's AGENTS.md bullet
+    is still the owner's one edit (protected file, unchanged since
+    yesterday's ship — the README and the tool's docstring carry the
+    gate); the fetch needs the remote reachable at render time, and an
+    unreachable remote *renders* with a warning rather than refusing —
+    the row's own "offline, render but say so" clause, which trades a
+    possible stale render for a named warning; the guard compares
+    committed state, so a dirty working-tree board still renders as
+    today (a crashed run's uncommitted board edits remain the devlog
+    job's visibility problem, unchanged); and `git fetch` writes
+    remote-tracking refs inside the board's `.git` — additive, never
+    the working tree, but it is a write.
+  Repo: <https://github.com/pkia/pkia.github.io>.
+
+- **personal-website — generate the "Currently" panel from the board** —
+  done 2026-12-20 (the 12-20 devlog's second row, filed 11-16 and
+  restated today with "the fourth hand-write since that row was filed";
+  picked over the devlog's top row because the coordinator restart that
+  row needs is a manual service restart, which this loop's AGENTS.md
+  forbids — see the annotation now on that row and the Run log).
+  Shipped in pkia.github.io `8ccb704`:
+  - **tools/render_currently.py — the panel's one writer.** It reads the
+    radar board (default the sibling ../radar/IDEAS.md, `--board` to
+    override) and rewrites the work lines inside the page's single
+    `<ul class="term-out">`: In-progress rows render as
+    `<repo>.service active (running)`, Proposed rows as
+    `<repo>.timer active (waiting)`, one line per repo (a unit never
+    repeats; an In-progress row beats a Proposed row for the same
+    repo), at most three work lines, In-progress first then Proposed in
+    board order. Rows carrying SHIPPED/SKIPPED/RECORDED DONE stamps
+    (bold, case-insensitive — lowercase "shipped … see Done" prose
+    stamps included) are skipped and counted; rows whose title has no
+    "repo — " prefix are skipped with a stderr note. The
+    location.service line is preserved byte-for-byte — a page missing
+    it is a fault, because the tool preserves that line, it does not
+    invent it. Command line, closing prompt and window chrome are
+    never touched.
+  - **The 2026-09-12 panel caps are the tool's contract now.** Every
+    open row's term-desc (its title's idea phrase) must fit 160
+    characters (`--max-desc-chars`; zero and negatives refused with a
+    named message) or the render fails naming the row, before anything
+    is written; a board with no open rows refuses rather than writing
+    an empty panel; a term-out list holding content the tool does not
+    model (text between the `<li>` items) is refused rather than
+    silently dropped; an unreadable board or page fails naming the
+    path. The write is temp-file plus atomic rename, and a page
+    already up to date is not rewritten at all.
+  - **Acceptance, executed:** 19 tests in
+    `tests/test_render_currently.py`, full suite **67 passed** (48
+    existing + 19 new), also green under `PATH=/usr/bin:/bin` and ruff
+    E9,F63,F7,F82. Clause by clause, every test driving the real CLI
+    against fixture boards shaped like IDEAS.md (wrapped rows, effort
+    tags, stamps, the prefixless external bullets) and pages shaped
+    like the real panel: editing a rendered board row changes the panel
+    text and nothing else in the file; a 200-character idea fails rc 1
+    naming the row with the cap and leaves the page byte-identical; a
+    second run writes nothing and the file is byte-identical; stamped
+    rows never render; one line per repo with In-progress winning; a
+    missing location line fails rather than being invented; an empty
+    board refuses; a stray `<p>` inside the list refuses rather than
+    being dropped; `--dry-run` and the up-to-date case write nothing;
+    and the repo's own index.html renders from a fixture board with
+    the chrome byte-identical and the real location line preserved
+    verbatim. **Negative-controlled by execution:** with the tool moved
+    aside — before any commit could make the control vacuous, the
+    12-19 lesson — **all 19 new tests fail**; restored, all pass.
+  - **Live, against the real board while this row sat In-progress:**
+    one run rendered `personal-website.service active (running)`
+    "generate the "Currently" panel from the board" above
+    `cluster-prototype.timer` and `pi-cicd.timer` waiting, the location
+    line preserved, 22 stamped and 2 prefixless rows counted (the two
+    external bullets); the second run wrote nothing (md5 unchanged, "up
+    to date … no write"); `--dry-run` wrote nothing.
+  - **Not claimed, honestly:** the devlog job's AGENTS.md panel bullet
+    was **not updated — the write was blocked by the approval gate**
+    (a protected agent-instruction file; no interactive user in a cron
+    run, and no workaround attempted). The README's devlog-automation
+    section and the commit message document the script, and the
+    existing AGENTS.md wording ("update the lines to match … the radar
+    board's In progress / Proposed items") is satisfied by the
+    generated panel — but making "run the script, never hand-edit the
+    work lines" the documented procedure is the owner's one edit. The
+    hand-written devlog.timer / streamhub-api.service lines are gone
+    by design — the board is the single source for work lines now, and
+    live projects keep their homes in the #projects cards and the
+    day's post; if the owner wants them back that is a board/protocol
+    decision, not a patch. CI cannot render the real board (no sibling
+    radar checkout on runners), so the panel is tool-gated, not
+    CI-gated. Tomorrow's 07:00 devlog run is the first to work from
+    this state.
+  - **CI green on both tips, and the panel is live.** pkia.github.io
+    `8ccb704` (run 50636034414: the runner's own steps printed ruff
+    "All checks passed!", the Site house rules OK line, and **67 passed
+    in 17.26s**) and the content tip `36dddc6` (run 50636348516, same
+    steps green, Pages build deployed). radar `b93ad37` (run
+    50636288225: Board lint OK, 45 passed / 2 skipped — the two
+    five-checkout skips, as ever). A fresh curl of the live
+    https://pkia.github.io/ serves exactly the rendered panel —
+    cluster-prototype / personal-website / pi-cicd timers plus the
+    preserved location line, the hand-written devlog and streamhub
+    lines gone — so the first board-generated panel is on the live
+    site, not only in the drill.
+  Repo: <https://github.com/pkia/pkia.github.io>.
+
+- **pi-cicd — the feed tripwire should page, not just exit** — done
+  2026-12-19 (the 12-18 devlog's top **S**, restated 12-19 as the top row
+  with "the picker died twenty-six times before it could read the list";
+  picked by the first live run after that 11-29 → 12-18 gap because every
+  clause of its acceptance verifies on this box in one session, it reuses
+  the repo's own dns-watch pattern, and its premise was measured, not
+  assumed: `journalctl -u feed-fresh` holds `STALE — newest post
+  2026-11-28T07:00:00+01:00, 491.1 h old` (489.1, 490.1 before it) every
+  hour through the blackout — the 491.1 h figure in the devlog is this
+  box's own journal). Shipped in pi-cicd `5683112`:
+  - **feed-watch — the dns-watch pattern over feed-fresh**, exactly as
+    dns-watch wraps dns-check: run the probe once, map its exit code
+    (0 fresh / 1 stale / 2 unmeasurable; anything else, including a
+    probe that cannot run, is probe-error), and publish **one** ntfy
+    message per verdict *change* — silent in between, edge-triggered.
+    A first run on an empty state is silent when fresh and pages when
+    broken. The stale page names the measured age in the title and the
+    body ("DEVLOG FEED STALE — 40.0 h since the last post"; the age is
+    read out of feed-fresh's own line, and the tests drive the real
+    probe so that wording is pinned by execution); the clear page says
+    the feed is back and since when. Exit codes pass through; 4 when
+    the probe itself cannot run.
+  - **The byte-identical clause is a passthrough contract.** The
+    source/clock flags (`--url`/`--file`/`--max-hours`/`--now`) forward
+    to feed-fresh verbatim as raw strings (`--max-hours 36` stays 36,
+    not 36.0); with none of them the probe runs with **zero extra
+    argv** and its output passes through on stdout byte for byte, with
+    feed-watch's own lines on stderr and the exit code preserved.
+    feed-fresh itself, its units and its timer are untouched — the new
+    feed-watch timer (hourly, OnBootSec 7 min offset) is the fast path
+    beside the still-failing unit, not a replacement: a stale feed
+    still fails feed-fresh.service for pi-doctor's `sys:failed-unit`
+    finding, and now also pages.
+  - **The ledger counts phone messages, not runs:** one `pages.log`
+    line per *published* page — timestamp, verdict word, exit code,
+    measured age — under feed-watch's own verdict words
+    (fresh/stale/unmeasurable/probe-error), rotating to `.1` at the
+    cap, beside `~/.local/state/feed-watch/state.json` (the edge
+    trigger; `checked_at` every run). `--history` prints the last 24 h
+    of pages plus the newest run's age and writes nothing; `--dry-run`
+    publishes and writes nothing; an unconfigured ntfy is named and the
+    page counter honestly declines.
+  - **Acceptance, executed:** 13 new tests in `tests/test_feed_watch.py`
+    (real CLIs in subprocesses, loopback ntfy sink, fixture feeds at a
+    pinned instant), full suite **495 passed, 1 skipped**. Clause by
+    clause: a 40-h-stale fixture pages **exactly once** with the age in
+    the message; repeat stale runs stay silent with a byte-identical
+    ledger; a fresh fixture pages nothing and writes no ledger; a
+    stale-to-fresh transition pages the clear once, then silent;
+    production mode forwards zero arguments and passes the probe's
+    stdout through byte-identically; the fixture flags forward
+    verbatim; an unfetchable feed pages once as unmeasurable (ledger
+    `age=-`); a missing probe is probe-error rc 4; the ledger rotates
+    at its cap; `--history` shows the window, counts unreadable lines
+    honestly, and leaves state and ledger byte-identical; and the probe
+    resolves to the repo sibling under `PATH=/usr/bin:/bin` (the 11-18
+    lesson). **Negative-controlled by execution:** with feed-watch
+    moved aside **all 13 new tests fail**; against the pre-change
+    `docs/units.md` the units-index test fails naming feed-watch.
+  - **Live on this box:** production-mode drill — `feed-fresh --url …
+    --max-hours 36` and feed-watch with the same flags against the real
+    feed produced **byte-identical stdout (cmp)** and rc 0, state
+    `fresh`, `pages` 0, no ledger; through the installed
+    `~/.local/bin/feed-watch` symlink and a loopback sink, the 40-h
+    fixture paged exactly once, the second run stayed silent, the fresh
+    fixture paged the clear once, and the ledger holds both lines under
+    their own verdict words. `systemd-analyze verify` accepts both
+    units (the `~/.local/bin` symlink is install.sh's own line-109
+    link, made now so the unit verifies against a real path).
+  - **CI green on both tips** — pi-cicd `5683112` (run 50497632710): the
+    runner's own byte-compile step for feed-watch succeeded, and the
+    suite printed **492 passed, 4 skipped** there (the three extra skips
+    are the Prometheus drills, no binary on runners — the same split as
+    every prior ship); and the board commit (run 50497954989): the
+    runner's own Board lint step printed `11 commit ref(s) resolved in
+    radar, 182 unverified (156 repo not supplied, 26 row names no
+    repo), 0 out-of-scope` — the pi-cicd ref of this row counts
+    unverified on a runner that cannot see that repo, by design — with
+    the suite at 45 passed, 2 skipped (the two five-checkout tests, as
+    ever).
+  - **Not claimed:** the units are **not installed** — the `/etc` copy
+    and `/etc/feed-watch.conf` are the owner's `sudo ~/pi-cicd/
+    install.sh` pass (cron mode blocks /etc writes by design), so no
+    page has gone through the real ntfy and live hourly paging waits on
+    that one step; the loopback sink is the evidence for the page path.
+    feed-watch has no `--stale` verdict of its own (dns-watch does; the
+    state's `checked_at` is already on disk for a future row to read) —
+    a dead feed-watch timer would look like a quiet night until
+    pi-doctor's failed-unit pass, honestly left as the remainder rather
+    than faked. And nothing retires the feed-fresh timer's own hourly
+    failure signal: the row asked for the page, not for one timer.
+  Repo: <https://github.com/pkia/pi-cicd>.
 
 - **radar — give the nameless Done rows a repo stamp** — done 2026-11-28 (the
   top pickable row of the 11-28 devlog, filed from 11-26 and restated on
@@ -330,14 +785,17 @@ measured premise first) — all under Proposed.)*
     never be here.
   - **Acceptance, executed:** `tests/test_check_board.py` **45 passed** (9
     new), full suite **47 passed**; the file also passes under
-    `PATH=/usr/bin:/bin`. The five-checkout run, before and after, one
-    board: **122 resolved / 67 unverified (29 repo not supplied, 38 row
-    names no repo)** → **133 resolved / 56 unverified (30 repo not
-    supplied, 26 row names no repo)**, exit 0 both times — the 12 refs that
-    left the class went 11 to resolved and 1 to a named repo, and the
-    unstamped remainder counts exactly as it did. **No existing line was
-    rewritten:** the board diff is ten added lines and zero deletions, and
-    the test counts whole-line stamps in the file rather than the token.
+    `PATH=/usr/bin:/bin`. The five-checkout run measured on the board
+    before the stamps and before this entry: **122 resolved / 67 unverified
+    (29 repo not supplied, 38 row names no repo)**; on the board as shipped:
+    **135 resolved / 56 unverified (30 repo not supplied, 26 row names no
+    repo)**, exit 0 both times. The 12 refs the stamps took out of the class
+    went 11 to resolved and 1 to a named repo; the rest of the resolved gain
+    is this entry's own two citations, and the unstamped remainder counts
+    exactly as it did. **No existing line was rewritten:** the stamping
+    pass was ten added lines and zero deletions on the working tree before
+    any prose changed, and the test counts whole-line stamps in the file
+    rather than the token.
     **Negative-controlled by execution:** against the pre-change checker
     (`git stash push -- tools/check_board.py`, under `timeout -s KILL`) **8
     of the 9 new tests fail**; the ninth (a ref named beside its repo is not
@@ -347,7 +805,11 @@ measured premise first) — all under Proposed.)*
     `test_real_board_stamps_are_honoured_on_the_five_checkout_run` read the
     board before the stamps were committed (`assert 0 >= 10`; 45 passed, 1
     skipped on the runner). The board commit that carries this entry is the
-    green tip (run cited below).
+    green tip (**run 46165080037**): the runner's own Board lint step
+    printed `10 row stamp(s) honoured … 26 row names no repo`, the eight
+    non-skipped new tests PASSED by name, and the suite ran 45 passed, 2
+    skipped — both skips are the five-checkout tests, which no runner can
+    run.
   - **Not claimed:** 26 refs in nine Done rows are still *row names no
     repo*. Their shas (the dead-man's-switch and architecture-reference
     commits among them) answer on GitHub's commit API but are not objects in
@@ -4915,11 +5377,134 @@ Append-only, one line per run — including failures and no-ops.
   zero-deletion board diff; negative control — 8 of the 9 new tests fail
   against the pre-change checker. The code checkpoint `a8209bd` was pushed
   alone and came back **red** (the real-board test wanted the stamps, which
-  were still uncommitted); the board commit is the green tip. Left honestly
+  were still uncommitted); the board commit is the green tip (run
+  46165080037, 45 passed / 2 skipped there, `10 row stamp(s) honoured` in
+  the lint step). Left honestly
   unstamped: 26 refs whose shas exist on GitHub but not in the local
   pi-cicd clone (pre-migration objects, not fetchable by sha). ≈55 tool
   calls; gh's API needed several retries (TLS handshake timeouts) — no gate
   blocked.
+
+- 2026-12-19 — implementer run (the first live one since 2026-11-28 — the
+  12-19 devlog reports the picker died twenty-six times over the gap, and
+  this repo's log agrees: no commit, no Run-log line, no In-progress row
+  between 11-28 and today). Synced the 12-18/12-19 posts' radar lists —
+  the feed-tripwire paging row (new, top of both, "never seen — the
+  picker died"), the coordinator-restart row and the Currently-panel row
+  (both already Proposed); eight actionable rows open, so no external
+  search; repo evidence clean (all five trees clean, CI green on every
+  recent tip). Picked **pi-cicd — the feed tripwire should page, not just
+  exit** and shipped it in pi-cicd `5683112`: `feed-watch` wraps
+  `feed-fresh` the way dns-watch wraps dns-check — edge-triggered ntfy
+  paging (one page when the feed flips stale naming the age, one when it
+  clears, silent in between), a `pages.log` ledger under its own verdict
+  words beside a state file, flags forwarded verbatim and the probe's
+  stdout passed through byte-identically, feed-fresh and its units
+  untouched. Evidence: 13 new tests, suite **495 passed, 1 skipped**;
+  negative control — all 13 fail with the tool moved aside; live drills
+  (cmp-identical production run against the real feed; 40-h fixture →
+  one page → silent → clear through the installed symlink); CI green on
+  the tip (run 50497632710). The premise itself was measured from the
+  box's journal: feed-fresh printed `STALE … 491.1 h old` every hour
+  through the 20-day blackout. Owner's one step, as on every unit ship:
+  `sudo ~/pi-cicd/install.sh` + `/etc/feed-watch.conf` for the live
+  paging. ≈35 tool calls; no gate blocks. The 01:00 devlog picks the
+  commit up tonight.
+
+- 2026-12-20 — implementer run: synced the 12-20 devlog's radar list —
+  three rows (coordinator restart, Currently panel, freshness gauge),
+  all already Proposed, so nothing new was filed; 8+ actionable rows
+  meant no external search; repo evidence clean (all five trees clean,
+  CI green on every recent tip). The devlog's top row was NOT picked,
+  and the reason is now written on the row itself: restarting
+  cluster-coordinator is a manual service restart, which this loop's
+  AGENTS.md forbids, and measured this run the repo ships no
+  non-manual restart path (deploy/ holds only the worker and soak
+  units; clusterctl has no restart verb) — the row is annotated
+  owner-gated, one owner command away from pickable. Picked
+  **personal-website — generate the "Currently" panel from the board**
+  (the devlog's second row: "the fourth hand-write since that row was
+  filed") and shipped it in pkia.github.io `8ccb704`:
+  tools/render_currently.py renders the panel's work lines from the
+  board (In progress → .service running, Proposed → .timer waiting,
+  one line per repo, max three, stamped and prefixless rows skipped,
+  location line preserved verbatim, chrome untouched) with the
+  2026-09-12 160-char term-desc cap enforced by the tool — an over-cap
+  row fails the render naming the row. Evidence: 19 new tests, suite
+  **67 passed**, green under PATH=/usr/bin:/bin and ruff fatal rules;
+  negative control — all 19 fail with the tool moved aside; live drill
+  against the real board rendered this row (then In-progress) as a
+  running .service line above two waiting .timer lines and a second
+  run wrote nothing (md5 unchanged). Two honest blocks, both named on
+  the row: the devlog job's AGENTS.md panel bullet could not be
+  updated (protected agent-instruction file, approval-gated with no
+  cron approver; README and the commit message carry the convention —
+  the owner's one edit), and the hand-written devlog/streamhub panel
+  lines are gone by design (the board is the single source for work
+  lines). The content commit regenerating the live page's panel from
+  the final board is `36dddc6` (CI run 50636348516 green, Pages
+  deployed — a fresh curl of the live site serves the generated panel),
+  and this repo's board-tip CI run is 50636288225 (Board lint OK,
+  45 passed / 2 skipped). ≈35 tool calls; one gate block
+  (the AGENTS.md write, complied with).
+
+- 2026-12-21 — implementer run: synced the 12-21 devlog's radar list —
+  two of its three rows were already Proposed; the new third row
+  (**refuse to render the panel from a stale board**) is this run's
+  pick, the direct follow-on to yesterday's panel ship. Picked over
+  the devlog's top row (the freshness gauge) because that row's "panel
+  shows it" clause is infra-gated on this box, measured before picking:
+  node_exporter runs but /var/lib/node_exporter/textfile does not
+  exist, no grafana unit is installed, and the 11-05 console page 404s
+  until the owner's install pass; repo evidence clean (all five trees
+  clean, CI green on every recent tip), no external search needed.
+  Shipped in pkia.github.io `a5704a0`: render_currently now fetches the
+  board checkout's remote before writing and refuses — rc 1, both
+  commit shas named, nothing written — when the board file at HEAD
+  differs from the remote tip's (fail-closed both directions: behind
+  or ahead); unreachable remote / not-a-checkout / detached HEAD
+  renders from the local board with a stderr note naming why it was
+  not checked. Evidence: 6 new tests, suite **73 passed**, green under
+  PATH=/usr/bin:/bin and ruff fatal rules; negative control — all 6
+  fail against the pre-change tool, and level/plain renders are
+  cmp-identical new tool vs old; live drills on the real radar
+  checkout and real GitHub remote (level: silent fetch, render;
+  behind: rc 1 naming a894596 vs 3bd966 with the page byte-identical;
+  dead remote: warning + render). CI run 50819222884 green
+  (**73 passed in 20.62s**, ruff and Site house rules OK),
+  pages-build-deployment 50819219463 deployed. The board pick commit
+  a894596 was pushed before implementing so the level drill ran
+  against a genuinely level checkout. Two lessons added (git error
+  reasons: first stderr line, not the last; measure an acceptance
+  clause's infrastructure before picking).
+
+- 2026-12-22 — implementer run: synced the 12-22 devlog's radar list —
+  all three of its rows were already Proposed, so no new rows. Repo
+  evidence clean (five trees clean, no TODO clusters); no external
+  search needed (six Proposed rows). Retired the devlog's top row
+  (**deploy the fingerprint demo like everything else**) to Skipped:
+  its target `pkia/fingerprint-demo` is a Facebook-disguised
+  credential-capture page and is outside the in-scope repo list
+  either way — the loop will not build auto-deploy and rollback for
+  it. Picked the **findings-allowlist** row instead. Shipped in
+  pkia.github.io `3a0b3da`: `tools/external-allowlist` (29 measured
+  `url | reason` entries) now feeds the external pass — an
+  allowlisted finding keeps its marked log line but leaves the
+  summary's findings table, an entry matching nothing is reported
+  stale, malformed lines are named by line number, and the exit code
+  is untouched by all of it; the two genuinely dead links
+  (selfh.st survey, github.blog post — 404 with a browser UA too)
+  are deliberately unlisted so the summary surfaces exactly them:
+  31 flagged = 29 explained + 2 findings. Evidence: 8 new tests,
+  suite **81 passed**, green under PATH=/usr/bin:/bin and ruff fatal
+  rules; negative control — 6 of 8 new tests fail against the
+  pre-change tool (the 2 passing are the vacuous absence
+  assertions); local drill and the runner's own log (CI run
+  51079244082, **81 passed in 33.85s**, pages deployed)
+  both print `293 unique link(s), 31 flagged` /
+  `29 allowlisted … 0 stale`. Two lessons added (retire a row whose
+  target the loop won't serve; widened table rows break
+  narrow-row absence assertions).
 
 ## Notes
 
