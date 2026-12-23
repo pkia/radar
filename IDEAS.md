@@ -13,6 +13,29 @@ found by web research and keep their source URL.
 
 ## Proposed
 
+- **personal-website — gate the mechanical half of the devlog cards**
+  *(S; new in posts/2026-12-23.html)* — the 11-18 card row is owner-gated
+  on the summary tolerance (its repair clause rewrites 53 hand-written
+  summaries); this is the half that needs no call: gate only what is
+  mechanical. Card titles against each post's `<h1>` (measured 80/80
+  matching on arrival, so the gate lands green, not red), newest card
+  first, and the card list 1:1 with `blog/posts/`; summaries untouched.
+  **Acceptance: a card whose title drifts one word fails naming both
+  files and the line; a matching card passes; a post with no card fails;
+  a card whose post does not exist fails; summaries are never compared.**
+
+- **personal-website — enforce the reads no-repeat rule, report-only**
+  *(S; new in posts/2026-12-23.html)* — premise measured by the devlog
+  job this morning: 253 unique external links across the reads sections
+  of 91 posts, and 11 of them repeat (one three times) — the daily job
+  greps the archive before choosing reads, but nothing checks it, and
+  the measurement says the grep has been imperfect for a while. Next: a
+  report-only pass in check_site that lists each repeated reads URL with
+  the posts that carry it — the allowlist pattern again: visible, never
+  fatal, and pruning the owner's published prose stays his call.
+  **Acceptance: a planted repeat is reported naming both posts; a clean
+  tree reports none.**
+
 - **cluster-prototype — restart the coordinator and prove the counter
   moves** *(S; on-box; new in posts/2026-11-18.html)* — the 11-17 store
   fix (`units_done` bumped in `post_result`) is on disk and not in the
@@ -101,18 +124,6 @@ found by web research and keep their source URL.
 - **switch-l4t-gpu — stop tracking bytecode** —
   **SHIPPED 2026-11-07, see Done** (switch-l4t-gpu `f416b56`; CI green,
   run 42379848040).
-
-- **switch-l4t-gpu — give the GPU numbers a baseline to defend** *(S;
-  on-box; new in posts/2026-11-02.html)* — the measured peaks — the FMA
-  ceiling, the SGEMM rates, the memory bandwidth — live in docs and
-  devlog posts, so drift is currently detected by a human remembering.
-  Next: a committed baseline JSON beside a checker that reruns the
-  standard kernels, compares within a band, and exits nonzero naming the
-  drifted metric and both numbers — the cheap tripwire for thermal
-  throttle, an nvpmodel surprise, or a bad build. **Acceptance: an
-  in-band run exits 0 and archives its measured JSON; a degraded run
-  (mocked or clock-capped) exits 1 naming the metric; the checker is
-  read-only on hardware state — no clock or model changes, ever.**
 
 - **personal-website — make the site's house rules executable** —
   **SHIPPED 2026-11-04, see Done** (pkia.github.io `08b4572` + `3e275ca`;
@@ -289,16 +300,28 @@ rest now build on it:
 
 ## In progress
 
-*(none — 2026-12-22: the findings-allowlist row shipped this run, see
-Done; the fingerprint-demo row was retired to Skipped. Pickable next:
-the freshness-gauge row only after the textfile/console infrastructure
-it assumes exists (measured absent 12-21 — see that Done entry's pick
-note), the GPU baseline, the devlog-card gate (premise measured false;
-its repair clause rewrites 53 hand-written summaries, so it wants an
-owner call on the tolerance first), and the coordinator restart —
-owner-gated. New this run, unfiled on purpose: the two genuinely dead
-links the summary now surfaces are an owner decision on old-post
-editing, noted in the Done entry's not-claimed, not a loop row.)*
+- **switch-l4t-gpu — give the GPU numbers a baseline to defend** *(S;
+  on-box; new in posts/2026-11-02.html)* — picked 2026-12-23: named the
+  top pickable row by both the 12-23 devlog ("the one row left with no
+  gate in front of it") and the board's own pickable-next note, over
+  today's two new personal-website rows (both filed, both smaller, both
+  a session's work for a later run — first pick the row that has waited
+  seven weeks). The measured peaks — the FMA
+  ceiling, the SGEMM rates, the memory bandwidth — live in docs and
+  devlog posts, so drift is currently detected by a human remembering.
+  Next: a committed baseline JSON beside a checker that reruns the
+  standard kernels, compares within a band, and exits nonzero naming the
+  drifted metric and both numbers — the cheap tripwire for thermal
+  throttle, an nvpmodel surprise, or a bad build. **Acceptance: an
+  in-band run exits 0 and archives its measured JSON; a degraded run
+  (mocked or clock-capped) exits 1 naming the metric; the checker is
+  read-only on hardware state — no clock or model changes, ever.**
+  *(Pick measurements, 2026-12-23: repo = ~/switch-l4t-gpu-clone, CI is
+  lint+compileall+pytest-if-tests-exist, no tests/ yet; the suite speaks
+  `gpu_workload --json <ptx>` (deploy/cluster contract), one unit =
+  a few seconds on the Switch. Resume pointer if this run dies: repo
+  ~/switch-l4t-gpu-clone, branch main — checker + baseline + tests live
+  under tools/ and tests/, next step whatever is missing.)*
 
 ## Done
 
