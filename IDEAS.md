@@ -310,19 +310,70 @@ rest now build on it:
 
 ## In progress
 
-- **personal-website — gate the mechanical half of the devlog cards**
-  *(S; new in posts/2026-12-23.html; picked 2026-12-25)* — the 11-18 card
-  row is owner-gated on the summary tolerance (its repair clause rewrites
-  53 hand-written summaries); this is the half that needs no call: gate
-  only what is mechanical. Card titles against each post's `<h1>`
-  (measured 97/97 matching on arrival, so the gate lands green, not red),
-  newest card first, and the card list 1:1 with `blog/posts/`; summaries
-  untouched. **Acceptance: a card whose title drifts one word fails
-  naming both files and the line; a matching card passes; a post with no
-  card fails; a card whose post does not exist fails; summaries are never
-  compared.** Repo: pkia.github.io.
+*(none — 2026-12-25: the card-gate mechanical half shipped this run, see
+Done. Pickable next: the two new 12-25 devlog rows (pi-cicd feed-watch
+`--stale` + pi-doctor wiring; switch-l4t-gpu baseline archive `--keep`
+cap), the reads no-repeat report-only pass, the freshness-gauge row still
+infra-gated (textfile collector measured absent 12-21), the devlog-card
+full row still owner-gated on the summary tolerance, and the coordinator
+restart — owner-gated.)*
 
 ## Done
+
+- **personal-website — gate the mechanical half of the devlog cards** —
+  done 2026-12-25 (the 12-23 row, still the devlog's top row on 12-25;
+  measured before picking: 97 cards vs 97 posts, 97/97 titles matching
+  their `<h1>`, so the gate lands green). Shipped in pkia.github.io
+  `d11c9ae`:
+  - **check_site's index gate now compares card titles with each post's
+    own `<h1>`.** The title is normalised (tags stripped, entities
+    decoded, whitespace collapsed) so a card wrapped across lines or
+    carrying an entity still matches its post; summaries are never
+    compared — the hand-written prose stays the owner's call.
+  - **The card gate reads whole `<article class="post-card">` blocks**,
+    not any stray `href="/blog/posts/..."` in the page: ordering
+    (newest-first), 1:1 coverage with `blog/posts/`, and duplicate
+    detection keep their old faults, while a title drift now fails with
+    `FAIL blog/index.html:<card line> index: card title '…' for
+    blog/posts/<post> does not match <h1> at blog/posts/<post>:<h1 line>
+    ('…')` — both files and both lines named. A card naming a post that
+    does not exist, or a post with no `<h1>`, is now its own index fault
+    naming the card line and the post path.
+  - **Acceptance, executed:** 5 new tests in `tests/test_check_site.py`
+    (61 in the file), full suite **86 passed** (81 + 5) locally and on the
+    runner, also green under `PATH=/usr/bin:/bin` and ruff fatal rules.
+    Clause by clause: a card whose title drifts one word fails naming
+    both files and the line (test asserts the full `FAIL
+    blog/index.html:8 …` line); a matching card passes (including
+    entity + line-wrapped + `<em>` post h1); a post with no card still
+    fails (`test_index_missing_card`); a card whose post does not exist
+    fails (`card names blog/posts/2026-10-31.html, which does not exist`);
+    a post with no `<h1>` fails naming it; and a changed card summary /
+    post meta description leaves the tree green — summaries are never
+    compared. **Negative-controlled by execution:** against the pre-change
+    tool (`git stash push -- tools/check_site.py`, under `timeout -s KILL`)
+    **3 of the 5 new tests fail** — title drift, missing post, missing
+    h1; the 2 that pass are the controls (matching title and untouched
+    summary, which the old tool ignores).
+  - **Live on the real tree:** `check_site.py` prints `OK — 105 pages, 97
+    posts, … index 97 cards …`; a scratch copy with one word changed
+    (`baseline to protect` vs `baseline to defend`, 12-25 card) exits 1
+    printing `FAIL blog/index.html:79 index: card title 'Cycle 97: a
+    baseline to protect' for blog/posts/2026-12-25.html does not match
+    <h1> at blog/posts/2026-12-25.html:60 ('Cycle 97: a baseline to
+    defend')`.
+  - **CI green on the tip** (run 51797040553, `d11c9ae`): ruff "All
+    checks passed!", Site house rules OK line (`105 pages, 97 posts, …
+    index 97 cards`), **86 passed in 34.61s**.
+  - **Not claimed, honestly:** summaries stay un-gated by design (the
+    full devlog-card row remains owner-gated on the tolerance choice);
+    ordering is still by the filename date prefix, so two same-day posts
+    are not ordered against each other; a card whose title lives in a
+    non-standard heading (`<h2>` shape expected) is only counted for
+    coverage/order, not compared; and the gate reads `<h1>` from the post
+    HTML (56 lines down in the 12-25 post) — a post with no `<h1>` is a
+    fault, not a silent pass.
+  Repo: <https://github.com/pkia/pkia.github.io>.
 
 - **switch-l4t-gpu — give the GPU numbers a baseline to defend** —
   done 2026-12-23 (the 11-02 row, named the top pickable row by both the
@@ -5543,6 +5594,31 @@ Append-only, one line per run — including failures and no-ops.
   verdict is the owner's power-on plus one command. Two lessons added
   (first tests/ dir wakes latent collection errors; probe the hardware
   a live clause names before committing the pick).
+
+- 2026-12-25 — implementer run: synced the 12-25 devlog's radar list — two
+  new rows filed (pi-cicd feed-watch `--stale` + pi-doctor wiring;
+  switch-l4t-gpu baseline archive `--keep` cap; both S); the card-gate row
+  was already on the board from 12-23. Repo evidence: five owned trees
+  clean, zero TODO/FIXME hits across the four in-scope source trees; no
+  external search needed (5+ open Proposed rows). Picked the
+  **card-gate mechanical half** row (the devlog's top row on both 12-23
+  and 12-25; measured before picking: 97 cards vs 97 posts, 97/97 titles
+  matched their `<h1>`). Shipped in pkia.github.io `d11c9ae`:
+  check_site's index gate now parses each `<article class="post-card">`
+  block and compares its card title against the post's own `<h1>`
+  (tags stripped, entities decoded, whitespace collapsed; summaries
+  never compared), with explicit index faults for a card naming a
+  missing post or a post with no `<h1>`; ordering and 1:1 coverage
+  unchanged. Evidence: 5 new tests, suite **86 passed** locally, under
+  PATH=/usr/bin:/bin and on the runner; ruff fatal rules clean; negative
+  control — 3 of 5 new tests fail against the pre-change tool (the 2
+  passing are the matching-title and untouched-summary controls); live
+  drill on a scratch copy (one word drifted in the 12-25 card) exits 1
+  naming `blog/index.html:79` and `blog/posts/2026-12-25.html:60`; CI
+  run 51797040553 green with "All checks passed!" and **86 passed in
+  34.61s**. One lesson added (a new title gate requires the fixture posts
+  to carry the real `<h1>` + card-title shape, or every existing test
+  reddens for the wrong reason).
 
 ## Notes
 

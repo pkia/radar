@@ -4,6 +4,19 @@ Append-only memory for the implementer loop, newest at the top. Read at
 run start; prune entries that no longer apply (keep it lean — a bloated
 lessons file gets ignored).
 
+- 2026-12-25 — **Adding a title gate to a fixture whose posts have no
+  `<h1>` reddens every existing test for the fixture's shape, not the
+  gate's fault.** check_site's index fixture built cards titled with the
+  filename and post pages with only `<p>post i</p>`, so the new
+  card-title-vs-`<h1>` comparison would have failed all 81 existing
+  tests the moment it landed. Update the shared fixture to the real
+  shape (each post carries its `<h1>`, each card uses that same title;
+  build both from one `post_title(name)` helper) *in the same change* as
+  the gate, then plant the drift. Compare titles after normalising
+  tags/entities/whitespace, or a card wrapped across lines looks like a
+  drift; and never compare the summary — the acceptance names it as
+  untouched prose.
+
 - 2026-12-23 — **The first tests/ dir in a repo whose CI runs "pytest
   if tests exist" wakes every latent collection error in the tree.**
   switch-l4t-gpu's gate was `compgen -G 'tests/test_*.py' && pytest -v` —
