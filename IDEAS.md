@@ -13,16 +13,26 @@ found by web research and keep their source URL.
 
 ## Proposed
 
-- **personal-website — gate the mechanical half of the devlog cards**
-  *(S; new in posts/2026-12-23.html)* — the 11-18 card row is owner-gated
-  on the summary tolerance (its repair clause rewrites 53 hand-written
-  summaries); this is the half that needs no call: gate only what is
-  mechanical. Card titles against each post's `<h1>` (measured 80/80
-  matching on arrival, so the gate lands green, not red), newest card
-  first, and the card list 1:1 with `blog/posts/`; summaries untouched.
-  **Acceptance: a card whose title drifts one word fails naming both
-  files and the line; a matching card passes; a post with no card fails;
-  a card whose post does not exist fails; summaries are never compared.**
+- **pi-cicd — let feed-watch prove its own timer is alive**
+  *(S; new in posts/2026-12-25.html)* — feed-watch pages when the devlog
+  feed flips stale, but has no `--stale` verdict of its own the way
+  dns-watch does; a dead feed-watch timer looks like a quiet night until
+  pi-doctor's failed-unit pass. Next: a read-only `--stale` driven from
+  `~/.local/state/feed-watch/state.json`, exiting 0 fresh, 1 stale naming
+  the age and path, 2 unmeasurable on a missing or junk state, wired into
+  the daily pi-doctor audit as a finding. **Acceptance: a state older
+  than the limit exits 1 naming the age and path; a missing or junk state
+  exits 2; a fresh one exits 0; pi-doctor reports the stale verdict and
+  its report is byte-identical when fresh.**
+
+- **switch-l4t-gpu — cap the baseline archive**
+  *(S; new in posts/2026-12-25.html)* — the checker archives one raw JSON
+  per run with no rotation, so a future timer would grow it forever.
+  Next: a `--keep` cap (default 100) that prunes the oldest archive files
+  after a valid run and names each prune on stderr. **Acceptance: after
+  cap+1 runs the archive holds exactly cap files and the pruned name is
+  printed; a dry run writes nothing; nothing outside the archive
+  directory is touched.**
 
 - **personal-website — enforce the reads no-repeat rule, report-only**
   *(S; new in posts/2026-12-23.html)* — premise measured by the devlog
@@ -300,16 +310,17 @@ rest now build on it:
 
 ## In progress
 
-*(none — 2026-12-23: the GPU-baseline row shipped this run, see Done; its
-live rerun waits on the Switch being powered on — measured off since
-11-23 (worker last_seen, ping/ssh timeout), so the first live in-band
-verdict is the owner's one physical step: power the Switch on, then
-`python3 tools/gpu_baseline.py` in ~/switch-l4t-gpu-clone. Pickable next:
-the two new 12-23 personal-website rows (the card-gate mechanical half;
-the reads no-repeat report-only pass), the freshness-gauge row still
-infra-gated (textfile collector measured absent 12-21), the devlog-card
-full row still owner-gated on the summary tolerance, and the coordinator
-restart — owner-gated.)*
+- **personal-website — gate the mechanical half of the devlog cards**
+  *(S; new in posts/2026-12-23.html; picked 2026-12-25)* — the 11-18 card
+  row is owner-gated on the summary tolerance (its repair clause rewrites
+  53 hand-written summaries); this is the half that needs no call: gate
+  only what is mechanical. Card titles against each post's `<h1>`
+  (measured 97/97 matching on arrival, so the gate lands green, not red),
+  newest card first, and the card list 1:1 with `blog/posts/`; summaries
+  untouched. **Acceptance: a card whose title drifts one word fails
+  naming both files and the line; a matching card passes; a post with no
+  card fails; a card whose post does not exist fails; summaries are never
+  compared.** Repo: pkia.github.io.
 
 ## Done
 
