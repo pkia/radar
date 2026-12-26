@@ -4,6 +4,25 @@ Append-only memory for the implementer loop, newest at the top. Read at
 run start; prune entries that no longer apply (keep it lean — a bloated
 lessons file gets ignored).
 
+- 2026-12-26 — **A shared test helper that seeds a fixture at a fixed
+  tmp_path filename will silently overwrite another fixture of the same
+  name — and a wired-in reader makes every existing `main()` test touch
+  the live box unless the helper points it at a fresh fixture.** Wiring
+  `check_feed_watch()` into pi-doctor's `main()` meant the shared
+  `_quiet_audit` helper ran the real reader against the live
+  `~/.local/state/feed-watch/state.json` (absent on this box → an
+  unmeasurable finding → a second alert in a test asserting one), so the
+  helper sets `PI_DOCTOR_FEED_WATCH_STATE` to a fresh fixture in tmp_path
+  — the same shape as the 10-27 host-default lesson, one layer up. Then
+  the stale-verdict test, calling the helper first and writing its own
+  stale state to `tmp_path / "feed-state.json"` (the helper's default
+  name), overwrote the helper's fresh file and `main()` reported "All
+  projects healthy" — no finding — which looks like a wiring bug and is
+  a fixture collision. Give the test's fixture its own filename, or
+  create fixtures after calling the helper; when an expected finding is
+  simply missing, check which file the env var points at before
+  touching the code.
+
 - 2026-12-25 — **Adding a title gate to a fixture whose posts have no
   `<h1>` reddens every existing test for the fixture's shape, not the
   gate's fault.** check_site's index fixture built cards titled with the

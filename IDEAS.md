@@ -300,40 +300,115 @@ rest now build on it:
 
 ## In progress
 
-- **pi-cicd — let feed-watch prove its own timer is alive**
-  *(S; new in posts/2026-12-25.html, restated top pi-cicd row 12-26)* —
-  feed-watch pages when the devlog feed flips stale, but has no `--stale`
-  verdict of its own the way dns-watch does; a dead feed-watch timer
-  looks like a quiet night until pi-doctor's failed-unit pass. Next: a
-  read-only `--stale` driven from `~/.local/state/feed-watch/state.json`,
-  exiting 0 fresh, 1 stale naming the age and path, 2 unmeasurable on a
-  missing or junk state, wired into the daily pi-doctor audit as a
-  finding. **Acceptance: a state older than the limit exits 1 naming the
-  age and path; a missing or junk state exits 2; a fresh one exits 0;
-  pi-doctor reports the stale verdict and its report is byte-identical
-  when fresh.**
-  *Pick note 2026-12-26:* picked over the baseline-archive `--keep` cap
-  (simpler but smaller value: a growth guard for a timer that does not
-  exist yet) and the reads no-repeat pass, because it closes the one hole
-  the 12-19 feed-watch ship left open — a dead pager reads as a quiet
-  night — and reuses the dns-watch `--stale` + pi-doctor pattern already
-  proven on this box. Measured before picking: feed-watch's
-  `newest_run()` (state `checked_at` parsing) and `--history` age line
-  already exist in pi-cicd `5683112`; `~/.local/state/feed-watch/` does
-  not exist on this box yet (units await the owner's install.sh pass), so
-  `--stale` is drilled against fixtures and the live read will honestly
-  be rc 2 until the timer runs; the pi-doctor daily audit is a Hermes
-  cron job (30 6 * * *, workdir `/home/ev/pi-cicd`) and picks the code up
-  from the repo with no restart. Tests/drills only — no /etc writes, no
-  service restarts.
+*(none — 2026-12-26: the feed-watch `--stale` + pi-doctor row shipped
+this run, see Done.)*
 
-*(Pickable after this: the baseline archive `--keep` cap, the reads
+*(Pickable next: the baseline archive `--keep` cap, the reads
 no-repeat report-only pass, the freshness-gauge row still infra-gated
 (textfile collector measured absent 12-21), the devlog-card full row
 still owner-gated on the summary tolerance, and the coordinator restart
 — owner-gated.)*
 
 ## Done
+
+- **pi-cicd — let feed-watch prove its own timer is alive** —
+  done 2026-12-26 (the 12-25 row, restated top pi-cicd row on 12-26;
+  picked over the baseline-archive `--keep` cap and the reads
+  no-repeat pass because it closes the one hole the 12-19 feed-watch
+  ship left open — a dead pager reads as a quiet night — and reuses the
+  dns-watch `--stale` + pi-doctor pattern already proven on this box).
+  Shipped in pi-cicd `830e115`:
+  - **`feed-watch --stale` — the dns-watch contract in the same words.**
+    Reads the state file's own `checked_at` (the stamp every run
+    writes): **0** fresh printing `feed-watch: OK — newest run 0.4 h
+    ago, limit 2 h` on stdout; **1** STALE on stderr naming the age, the
+    limit and the state path; **2** unmeasurable naming the path and the
+    reason when the state is missing, not JSON, not an object, or has no
+    datable `checked_at` ("cannot measure" is never a pass). Limit is
+    `STALE_AFTER_HOURS` (default 2 h against the hourly timer — the same
+    judgement dns-watch made) or `--stale-after HOURS` (zero and
+    negatives refused); a future stamp reads `-1.0 h ago` and is not
+    stale. No probe runs, nothing is written — the read-only guarantee is
+    pinned with a broken `FEED_FRESH` and a byte/mtime snapshot of state
+    and ledger. `--history --stale` prints the history then takes the
+    verdict's exit code.
+  - **pi-doctor reads it, it does not re-implement it.**
+    `check_feed_watch()` runs `feed-watch --stale` (override
+    `PI_DOCTOR_FEED_WATCH`, state override `PI_DOCTOR_FEED_WATCH_STATE`,
+    else PATH then the copy beside pi-doctor via `realpath`, run as
+    `sys.executable <tool>`) and maps 1 → `sys:feed-watch-stale — …`,
+    2 → `sys:feed-watch-unmeasurable — …`, a missing tool →
+    `sys:feed-watch-missing`, any other rc → `sys:feed-watch-error`.
+    Age, limit, path parsing and wording stay in feed-watch; `_detail`
+    drops the doubled verdict word, so the existing 6 h alert dedupe keys
+    on the fixed `sys:feed-watch-stale` prefix, not on a ticking age. It
+    is wired into `main()` right after the dns-watch reader, in its own
+    try/except (`doctor:feed-watch:check-error`).
+  - **Acceptance, executed:** 11 new tests in `tests/test_feed_watch.py`
+    (24 in the file) and 8 new in `tests/test_pi_doctor.py` (53 passed,
+    1 skipped), full suite **514 passed, 1 skipped** locally and also
+    green under `PATH=/usr/bin:/bin` for both files; ruff fatal rules and
+    compileall clean. Clause by clause: a 3.5 h state exits 1 with
+    `STALE — newest run 3.5 h ago`, `limit 2 h` and the path on stderr
+    and empty stdout, state bytes unchanged; a 0.4 h state exits 0 with
+    the exact OK line; a missing state exits 2 naming the path and
+    creates nothing; four junk shapes each exit 2 naming the reason and
+    the path; `--stale-after` and `STALE_AFTER_HOURS` move the limit;
+    `--history --stale` prints both and takes rc 1; the pi-doctor
+    finding names age, limit and path with no doubled `— STALE —`; a
+    fresh verdict returns `([], [])` and `main()`'s report below its
+    header is byte-identical with the reader stubbed out; a stale verdict
+    prints one line, pages exactly once and stays silent on the repeat;
+    missing/junk state and a missing tool are faults with the right `_key`.
+    **Negative-controlled by execution:** against the pre-change
+    `feed-watch` (`git stash push -- feed-watch`, under `timeout -s
+    KILL`) **all 11 new test items fail** (the rc-2 shapes are argparse's
+    own unrecognised-argument exit there, which is why each also asserts
+    the verdict word, the age, the limit and the path); against the
+    pre-change `pi-doctor` **7 of the 8 new tests fail** — the eighth is
+    the `_key` string control, which the old module satisfies vacuously.
+  - **CI green on the tip** (run 51958964683, `830e115`): the runner's
+    own steps printed the compileall gates for feed-watch and pi-doctor,
+    the new tests PASSED by name in the log
+    (`test_a_three_hour_old_state_is_stale`,
+    `test_the_readers_run_no_probe_and_write_nothing`,
+    `test_stale_feed_verdict_names_age_limit_and_path`,
+    `test_fresh_feed_verdict_leaves_the_audit_byte_identical`), and the
+    suite at **511 passed, 4 skipped in 110.39s** (the same three extra
+    Prometheus skips as every runner run).
+  - **Live on this box, honestly split:** the default
+    `python3 feed-watch --stale` exits 2 printing `feed-watch:
+    UNMEASURABLE — no readable state file at
+    /home/ev/.local/state/feed-watch/state.json (No such file or
+    directory)` — the feed-watch units are **not installed** yet
+    (`feed-watch.timer` is inactive, the state directory does not
+    exist; they await the owner's `sudo ~/pi-cicd/install.sh` pass), and
+    `pi-doctor`'s `check_feed_watch()` returns the matching
+    `sys:feed-watch-unmeasurable` finding naming the path. Fixture drills
+    executed with real subprocesses: a 3.5 h state → rc 1
+    `STALE — newest run 3.5 h ago, limit 2 h (<path>)`; a 0.4 h state →
+    rc 0 `OK — newest run 0.4 h ago, limit 2 h`; a junk file → rc 2
+    `UNMEASURABLE — state file at <path> is not JSON`. The pi-doctor
+    daily audit is a Hermes cron job (`30 6 * * *`, workdir
+    `/home/ev/pi-cicd`) and picks the code up from the repo with no
+    restart.
+  - **Not claimed, honestly:** no live STALE from a real timer — there is
+    no feed-watch state on this box yet; tomorrow's 06:30 audit will
+    therefore report `sys:feed-watch-unmeasurable` (truthful: the fast
+    path is not installed) until the owner's install pass lands and the
+    hourly timer writes a state — that finding is the wiring working,
+    not a defect. No paging path changed: feed-watch's paging, ledger,
+    history and state schema are untouched (the state gains no field —
+    `--stale` reads the existing `checked_at`); feed-watch's own timer
+    still runs feed-fresh hourly and `--stale` is not wired into any unit.
+    The 2 h default is a judgement about hourly drift, not a measurement
+    — a stretched `OnUnitActiveSec` must move `STALE_AFTER_HOURS` with it.
+    Docs updated: `docs/layers.md` (feed-watch and pi-doctor sections),
+    `docs/units.md` feed-watch row, `README.md`, and
+    `templates/feed-watch.conf.example` (its commented
+    `STALE_AFTER_HOURS` line; no /etc write, the live config stays the
+    owner's).
+  Repo: <https://github.com/pkia/pi-cicd>.
 
 - **personal-website — gate the mechanical half of the devlog cards** —
   done 2026-12-25 (the 12-23 row, still the devlog's top row on 12-25;
@@ -5634,6 +5709,39 @@ Append-only, one line per run — including failures and no-ops.
   34.61s**. One lesson added (a new title gate requires the fixture posts
   to carry the real `<h1>` + card-title shape, or every existing test
   reddens for the wrong reason).
+
+- 2026-12-26 — implementer run: synced the 12-26 devlog's radar list —
+  all three rows it names are already Proposed (feed-watch `--stale`,
+  baseline archive `--keep` cap, reads no-repeat); the reads row's
+  premise updated to the 12-26 measurement (92 posts, 259 unique URLs, 11
+  repeats); no new rows, no external search (5+ open Proposed). Repo
+  evidence: pi-cicd clean at `5683112`, radar at `1e1a9a3`. Picked the
+  **feed-watch `--stale` + pi-doctor wiring** row (the top pi-cicd row on
+  12-26; measured before picking: `newest_run()` and the `--history` age
+  line already in feed-watch; `~/.local/state/feed-watch/` absent and
+  `feed-watch.timer` inactive, so the live read is honestly rc 2 until
+  the owner's install pass). Shipped in pi-cicd `830e115`: feed-watch
+  gains `--stale` / `--stale-after` / `STALE_AFTER_HOURS` (0 fresh, 1
+  STALE naming age+limit+path, 2 unmeasurable on missing/junk state;
+  readers write nothing and run no probe), pi-doctor gains
+  `check_feed_watch()` wired into the daily audit's `main()` with
+  `sys:feed-watch-{stale,unmeasurable,missing,error}` findings; docs
+  (layers, units, README, conf example) updated. Evidence: 11 new
+  feed-watch tests + 8 new pi-doctor tests, suite **514 passed, 1
+  skipped** locally (495+19 before), also green under
+  `PATH=/usr/bin:/bin`, ruff fatal rules and compileall clean; negative
+  controls run before the commit — all 11 fail against the pre-change
+  feed-watch, 7 of 8 against the pre-change pi-doctor (the eighth is the
+  `_key` control); live drill: default `--stale` rc 2 naming
+  `/home/ev/.local/state/feed-watch/state.json`, `check_feed_watch()`
+  returns the matching finding, fixtures 3.5 h → rc 1 / 0.4 h → rc 0 /
+  junk → rc 2; CI run **51958964683 green** at `830e115` — runner log has
+  the new tests PASSED by name, suite **511 passed, 4 skipped in
+  110.39s**. One lesson added (a helper that seeds a fresh fixture at a
+  fixed tmp_path filename will silently overwrite a later stale fixture
+  of the same name — name the test's fixture differently, and point any
+  shared audit helper at its own fresh fixture when wiring a new reader
+  into `main()`).
 
 ## Notes
 
