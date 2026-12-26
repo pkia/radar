@@ -13,18 +13,6 @@ found by web research and keep their source URL.
 
 ## Proposed
 
-- **pi-cicd — let feed-watch prove its own timer is alive**
-  *(S; new in posts/2026-12-25.html)* — feed-watch pages when the devlog
-  feed flips stale, but has no `--stale` verdict of its own the way
-  dns-watch does; a dead feed-watch timer looks like a quiet night until
-  pi-doctor's failed-unit pass. Next: a read-only `--stale` driven from
-  `~/.local/state/feed-watch/state.json`, exiting 0 fresh, 1 stale naming
-  the age and path, 2 unmeasurable on a missing or junk state, wired into
-  the daily pi-doctor audit as a finding. **Acceptance: a state older
-  than the limit exits 1 naming the age and path; a missing or junk state
-  exits 2; a fresh one exits 0; pi-doctor reports the stale verdict and
-  its report is byte-identical when fresh.**
-
 - **switch-l4t-gpu — cap the baseline archive**
   *(S; new in posts/2026-12-25.html)* — the checker archives one raw JSON
   per run with no rotation, so a future timer would grow it forever.
@@ -35,9 +23,11 @@ found by web research and keep their source URL.
   directory is touched.**
 
 - **personal-website — enforce the reads no-repeat rule, report-only**
-  *(S; new in posts/2026-12-23.html)* — premise measured by the devlog
-  job this morning: 253 unique external links across the reads sections
-  of 91 posts, and 11 of them repeat (one three times) — the daily job
+  *(S; new in posts/2026-12-23.html; restated 12-26: 92 posts carry a
+  reads section, 259 unique external URLs, 11 repeat — one three times)*
+  — premise measured by the devlog job this morning (12-23): 253 unique
+  external links across the reads sections of 91 posts, and 11 of them
+  repeat (one three times) — the daily job
   greps the archive before choosing reads, but nothing checks it, and
   the measurement says the grep has been imperfect for a while. Next: a
   report-only pass in check_site that lists each repeated reads URL with
@@ -310,13 +300,38 @@ rest now build on it:
 
 ## In progress
 
-*(none — 2026-12-25: the card-gate mechanical half shipped this run, see
-Done. Pickable next: the two new 12-25 devlog rows (pi-cicd feed-watch
-`--stale` + pi-doctor wiring; switch-l4t-gpu baseline archive `--keep`
-cap), the reads no-repeat report-only pass, the freshness-gauge row still
-infra-gated (textfile collector measured absent 12-21), the devlog-card
-full row still owner-gated on the summary tolerance, and the coordinator
-restart — owner-gated.)*
+- **pi-cicd — let feed-watch prove its own timer is alive**
+  *(S; new in posts/2026-12-25.html, restated top pi-cicd row 12-26)* —
+  feed-watch pages when the devlog feed flips stale, but has no `--stale`
+  verdict of its own the way dns-watch does; a dead feed-watch timer
+  looks like a quiet night until pi-doctor's failed-unit pass. Next: a
+  read-only `--stale` driven from `~/.local/state/feed-watch/state.json`,
+  exiting 0 fresh, 1 stale naming the age and path, 2 unmeasurable on a
+  missing or junk state, wired into the daily pi-doctor audit as a
+  finding. **Acceptance: a state older than the limit exits 1 naming the
+  age and path; a missing or junk state exits 2; a fresh one exits 0;
+  pi-doctor reports the stale verdict and its report is byte-identical
+  when fresh.**
+  *Pick note 2026-12-26:* picked over the baseline-archive `--keep` cap
+  (simpler but smaller value: a growth guard for a timer that does not
+  exist yet) and the reads no-repeat pass, because it closes the one hole
+  the 12-19 feed-watch ship left open — a dead pager reads as a quiet
+  night — and reuses the dns-watch `--stale` + pi-doctor pattern already
+  proven on this box. Measured before picking: feed-watch's
+  `newest_run()` (state `checked_at` parsing) and `--history` age line
+  already exist in pi-cicd `5683112`; `~/.local/state/feed-watch/` does
+  not exist on this box yet (units await the owner's install.sh pass), so
+  `--stale` is drilled against fixtures and the live read will honestly
+  be rc 2 until the timer runs; the pi-doctor daily audit is a Hermes
+  cron job (30 6 * * *, workdir `/home/ev/pi-cicd`) and picks the code up
+  from the repo with no restart. Tests/drills only — no /etc writes, no
+  service restarts.
+
+*(Pickable after this: the baseline archive `--keep` cap, the reads
+no-repeat report-only pass, the freshness-gauge row still infra-gated
+(textfile collector measured absent 12-21), the devlog-card full row
+still owner-gated on the summary tolerance, and the coordinator restart
+— owner-gated.)*
 
 ## Done
 
