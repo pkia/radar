@@ -13,14 +13,18 @@ found by web research and keep their source URL.
 
 ## Proposed
 
-- **switch-l4t-gpu — cap the baseline archive**
-  *(S; new in posts/2026-12-25.html)* — the checker archives one raw JSON
-  per run with no rotation, so a future timer would grow it forever.
-  Next: a `--keep` cap (default 100) that prunes the oldest archive files
-  after a valid run and names each prune on stderr. **Acceptance: after
-  cap+1 runs the archive holds exactly cap files and the pruned name is
-  printed; a dry run writes nothing; nothing outside the archive
-  directory is touched.**
+- **pi-cicd — let pi-doctor tell "not installed" from "dead"**
+  *(S; new in posts/2026-12-27.html)* — today's live `feed-watch --stale`
+  verdict is unmeasurable because the timer was never installed; a timer
+  that really died would read the same way, and the morning audit now
+  carries `sys:feed-watch-unmeasurable` every day until an install pass
+  happens. Next: have `check_feed_watch()` look at the timer's own unit
+  state and report an absent or disabled feed-watch timer as a quiet note
+  instead of the same finding it raises for a state it simply cannot
+  read. **Acceptance: with the unit absent the audit names it in a note
+  and does not page; with the timer enabled and a stale state it pages
+  exactly as today; the report below the header stays byte-identical
+  when the verdict is fresh.**
 
 - **personal-website — enforce the reads no-repeat rule, report-only**
   *(S; new in posts/2026-12-23.html; restated 12-26: 92 posts carry a
@@ -300,14 +304,21 @@ rest now build on it:
 
 ## In progress
 
-*(none — 2026-12-26: the feed-watch `--stale` + pi-doctor row shipped
-this run, see Done.)*
+- **switch-l4t-gpu — cap the baseline archive**
+  *(S; picked 2026-12-27 from posts/2026-12-25.html, top row of the
+  12-27 devlog)* — the checker archives one raw JSON per run with no
+  rotation, so a future timer would grow it forever. Next: a `--keep`
+  cap (default 100) that prunes the oldest archive files after a valid
+  run and names each prune on stderr. **Acceptance: after cap+1 runs the
+  archive holds exactly cap files and the pruned name is printed; a dry
+  run writes nothing; nothing outside the archive directory is
+  touched.**
 
-*(Pickable next: the baseline archive `--keep` cap, the reads
-no-repeat report-only pass, the freshness-gauge row still infra-gated
-(textfile collector measured absent 12-21), the devlog-card full row
-still owner-gated on the summary tolerance, and the coordinator restart
-— owner-gated.)*
+*(Pickable next: the reads no-repeat report-only pass, the new
+pi-doctor "not installed" vs "dead" row, the freshness-gauge row still
+infra-gated (textfile collector measured absent 12-21), the devlog-card
+full row still owner-gated on the summary tolerance, and the coordinator
+restart — owner-gated.)*
 
 ## Done
 
