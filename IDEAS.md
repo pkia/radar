@@ -304,15 +304,8 @@ rest now build on it:
 
 ## In progress
 
-- **switch-l4t-gpu — cap the baseline archive**
-  *(S; picked 2026-12-27 from posts/2026-12-25.html, top row of the
-  12-27 devlog)* — the checker archives one raw JSON per run with no
-  rotation, so a future timer would grow it forever. Next: a `--keep`
-  cap (default 100) that prunes the oldest archive files after a valid
-  run and names each prune on stderr. **Acceptance: after cap+1 runs the
-  archive holds exactly cap files and the pruned name is printed; a dry
-  run writes nothing; nothing outside the archive directory is
-  touched.**
+*(none — 2026-12-27: the baseline archive `--keep` cap shipped this
+run, see Done.)*
 
 *(Pickable next: the reads no-repeat report-only pass, the new
 pi-doctor "not installed" vs "dead" row, the freshness-gauge row still
@@ -321,6 +314,65 @@ full row still owner-gated on the summary tolerance, and the coordinator
 restart — owner-gated.)*
 
 ## Done
+
+- **switch-l4t-gpu — cap the baseline archive** — done 2026-12-27 (the
+  12-25 row, still the top row of the 12-27 devlog; picked over the reads
+  no-repeat pass and the new pi-doctor "installed vs dead" row because
+  every clause verifies on this box in one session and it closes the
+  archive-growth hole the 12-23 baseline ship left open). Shipped in
+  switch-l4t-gpu `607634c`:
+  - **`--keep N` (default 100, env `GPU_BASELINE_KEEP`).** After a valid
+    run the archived run JSONs are sorted oldest-first by the UTC stamp in
+    their own filename (not filesystem mtime), and files beyond the cap
+    are unlinked; each prune prints `gpu_baseline: pruned archive file
+    <path>` on stderr. Only files matching the tool's own run-JSON naming
+    pattern (`<YYYYMMDDTHHMMSS[ffffff]Z>-run<N>.json`) are candidates —
+    unrelated files in the archive directory are never listed or deleted.
+    A value below 1 is refused with rc 2 naming `--keep`.
+  - **`--dry-run`.** Runs the suite and prints the full verdict table and
+    exit code as usual, but writes no archive file, creates no archive
+    directory and prunes nothing. An invalid/unmeasurable last run
+    (exit 2) also prunes nothing (the "writes nothing" arm).
+  - **Archive stamps now carry microseconds** (`%Y%m%dT%H%M%S%fZ`), so two
+    invocations in the same second cannot overwrite each other's evidence
+    (the old whole-second stamp did exactly that when the cap tests ran
+    the CLI back-to-back); the pruning pattern still recognises the old
+    16-char stamp for existing archives.
+  - **Acceptance, executed:** 8 new tests in
+    `tests/test_gpu_baseline.py` (34 in the file), suite **34 passed**
+    locally and under `PATH=/usr/bin:/bin`; ruff fatal rules and
+    compileall clean. Clause by clause: cap 3 after 4 runs → exactly 3
+    files, oldest name printed on stderr, survivors the newest 3; default
+    cap pinned at 100 and 101 seeded old files + 1 run → 100 left, the two
+    oldest named on stderr and not on stdout; `GPU_BASELINE_KEEP=2` moves
+    the cap; `--keep 0` and `--keep -3` exit 2 naming `--keep`; a dry run
+    leaves a seeded archive byte-identical and creates no directory on a
+    fresh tree; an invalid run (WRONG kernel) exits 2 and prunes nothing;
+    a drift run still prunes and keeps its degraded JSON as evidence; and
+    planted `notes.txt`, `other.json` and `README` in the archive survive
+    with only matching run JSONs pruned. **Negative-controlled by
+    execution:** against the pre-change `tools/gpu_baseline.py` (`git
+    stash push -- tools/gpu_baseline.py`, under `timeout -s KILL`) **all
+    8 new tests fail** (the new flags are unrecognised arguments there);
+    restored, all 34 pass.
+  - **Live on this box:** a scratch archive seeded with three old-stamp
+    run JSONs and the real `gpu_baseline.py --runner 'cat <fixture>'
+    --keep 2 --runs 1` exited 0, pruned and named the two oldest on
+    stderr leaving 2 files; the follow-up `--dry-run --keep 1` exited 0
+    printing `dry run, nothing archived` and `sha256sum -c` confirmed the
+    archive unchanged.
+  - **CI green on the tip** (run 52119859823, `607634c`): the runner's
+    own steps printed ruff "All checks passed!", the four headline new
+    tests PASSED by name, and **34 passed in 1.63s**.
+  - **Not claimed, honestly:** no live GPU/Switch run — hardware is still
+    off, so the cap was exercised with fixture runners only; no timer
+    invokes the checker yet (wiring it to a timer/ntfy remains a separate
+    row); pruning is bounded to the archive directory and to files
+    matching the tool's naming pattern, so a hand-named JSON dropped in
+    the archive is deliberately left in place; `--keep` caps run files,
+    not any other file type. Docs updated: README "Baseline tripwire" and
+    `docs/BENCHMARKS.md`.
+  Repo: <https://github.com/pkia/switch-l4t-gpu>.
 
 - **pi-cicd — let feed-watch prove its own timer is alive** —
   done 2026-12-26 (the 12-25 row, restated top pi-cicd row on 12-26;
@@ -5753,6 +5805,32 @@ Append-only, one line per run — including failures and no-ops.
   of the same name — name the test's fixture differently, and point any
   shared audit helper at its own fresh fixture when wiring a new reader
   into `main()`).
+
+- 2026-12-27 — implementer run: synced the 12-27 devlog's radar list —
+  the two older rows (baseline archive `--keep` cap, reads no-repeat) are
+  already Proposed; one new row filed (pi-cicd — let pi-doctor tell "not
+  installed" from "dead", S, new in posts/2026-12-27.html) and nothing
+  else; no external search (5+ open Proposed). Repo evidence: five owned
+  trees clean, no new TODO/FIXME hits. Picked the **baseline archive
+  `--keep` cap** row (top row of the 12-27 devlog). Shipped in
+  switch-l4t-gpu `607634c`: `--keep N` (default 100 / `GPU_BASELINE_KEEP`)
+  prunes the oldest archived run JSONs after a valid run, oldest-first by
+  the UTC stamp in each filename, naming every prune on stderr and only
+  ever touching files matching the tool's own run-JSON pattern; numbers
+  below 1 exit 2 naming `--keep`; `--dry-run` prints the full verdict but
+  writes/prunes nothing; archive stamps carry microseconds so back-to-back
+  invocations no longer overwrite evidence; invalid runs prune nothing.
+  Docs updated (README, docs/BENCHMARKS.md). Evidence: 8 new tests, suite
+  **34 passed** locally and under `PATH=/usr/bin:/bin`, ruff fatal rules
+  and compileall clean; negative control — all 8 new tests fail against
+  the pre-change tool; live scratch drill with a fixture runner (--keep 2
+  pruned and named two old files; --dry-run left the archive sha256-
+  identical); CI run **52119859823 green** at `607634c` — "All checks
+  passed!", new tests PASSED by name, **34 passed in 1.63s**. No live
+  Switch run (hardware off), no timer wiring (separate row). One lesson
+  added (whole-second archive filenames collide on back-to-back
+  invocations, and a test globbing `*.json` in an archive directory must
+  exclude the unrelated files it planted to prove they survive).
 
 ## Notes
 

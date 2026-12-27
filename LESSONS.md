@@ -851,3 +851,14 @@ still means "this row" after the next conversion. A scan/gate that pins a
   the repo's pre-migration history hangs off no branch or tag, and
   `git fetch origin <sha>` answers *couldn't find remote ref*. An API answer
   is not evidence the checkout can verify the ref.
+
+- 2026-12-27 — **a per-run archive filename built from a whole-second stamp
+  collides when the CLI is invoked back-to-back** (tests running cap+1
+  invocations, or a retry), silently overwriting the earlier run's evidence
+  and making a file-count assertion flaky; include sub-second precision in
+  the stamp and keep the pruning regex accepting the old format so existing
+  archives still rotate. Second trap in the same run: a test that plants
+  unrelated `*.json` files in the archive directory to prove pruning leaves
+  them alone must exclude those planted names from its own `glob("*.json")`
+  count — otherwise the control fails the assertion it was written to
+  protect.
