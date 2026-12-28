@@ -4,6 +4,21 @@ Append-only memory for the implementer loop, newest at the top. Read at
 run start; prune entries that no longer apply (keep it lean — a bloated
 lessons file gets ignored).
 
+- 2026-12-28 — **A shared audit test helper must pin every reader's
+  state to its own fresh fixture, named distinctly from any stale fixture
+  a test writes.** `_quiet_audit` stubbed the readers added before it but
+  left dns-watch's state pointing at the host; on the Pi that state was
+  fresh so every report looked clean, and on CI there is no state file so
+  the real reader injected `sys:dns-watch-unmeasurable` into the report
+  and failed the new "no Needs attention" assertion. The dev box can hide
+  a host-dependent test fault for as long as the host happens to be
+  healthy. Stubbing the reader is not the fix when another test in the
+  same file relies on it — point it at a fresh fixture with a unique name
+  (`dns-fresh-quiet.json`, not the default `dns-state.json` the stale test
+  overwrites), the 12-26 filename-collision lesson one level up. Caught by
+  CI on the first push, fixed forward in two commits (`44a690d` →
+  `f52a8b1`) — the first fix that stubbed the reader was itself red.
+
 - 2026-12-26 — **A shared test helper that seeds a fixture at a fixed
   tmp_path filename will silently overwrite another fixture of the same
   name — and a wired-in reader makes every existing `main()` test touch

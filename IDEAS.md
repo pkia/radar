@@ -13,18 +13,15 @@ found by web research and keep their source URL.
 
 ## Proposed
 
-- **pi-cicd — let pi-doctor tell "not installed" from "dead"**
-  *(S; new in posts/2026-12-27.html)* — today's live `feed-watch --stale`
-  verdict is unmeasurable because the timer was never installed; a timer
-  that really died would read the same way, and the morning audit now
-  carries `sys:feed-watch-unmeasurable` every day until an install pass
-  happens. Next: have `check_feed_watch()` look at the timer's own unit
-  state and report an absent or disabled feed-watch timer as a quiet note
-  instead of the same finding it raises for a state it simply cannot
-  read. **Acceptance: with the unit absent the audit names it in a note
-  and does not page; with the timer enabled and a stale state it pages
-  exactly as today; the report below the header stays byte-identical
-  when the verdict is fresh.**
+- **personal-website — give render_currently a `--check` mode** *(S; new
+  in posts/2026-12-28.html)* — the "Currently" panel is rendered from the
+  radar board by `tools/render_currently.py`, but nothing fails if a day
+  forgets to run it, so the panel would go quietly stale while looking
+  current. Next: a `--check` flag that renders in memory, compares against
+  `index.html` and exits 1 naming the drifted unit line, writing nothing.
+  **Acceptance: `--check` on an up-to-date page exits 0 and writes
+  nothing; on a page one board row behind it exits 1 naming the unit line
+  and still writes nothing; tests drive both with fixture boards.**
 
 - **personal-website — enforce the reads no-repeat rule, report-only**
   *(S; new in posts/2026-12-23.html; restated 12-26: 92 posts carry a
@@ -304,16 +301,65 @@ rest now build on it:
 
 ## In progress
 
-*(none — 2026-12-27: the baseline archive `--keep` cap shipped this
-run, see Done.)*
+*(none — 2026-12-28: the pi-doctor "not installed" vs "dead" distinction
+shipped this run, see Done.)*
 
 *(Pickable next: the reads no-repeat report-only pass, the new
-pi-doctor "not installed" vs "dead" row, the freshness-gauge row still
+render_currently `--check` row, the freshness-gauge row still
 infra-gated (textfile collector measured absent 12-21), the devlog-card
 full row still owner-gated on the summary tolerance, and the coordinator
-restart — owner-gated.)*
+restart — owner-gated. Note: feed-watch.timer was installed on this box
+2026-12-27 06:32 — enabled, active, state fresh — so the 12-27 premise
+that its verdict was unmeasurable no longer holds live; the distinction
+shipped here is verified by fixture tests, not by a live unmeasurable
+state.)*
 
 ## Done
+
+- **pi-cicd — let pi-doctor tell "not installed" from "dead"** — done
+  2026-12-28 (the 12-27 row; picked because it is a one-session change
+  with every clause verifiable by fixture tests). Shipped in pi-cicd
+  `e6424fd` (+ test-hermeticity follow-up `f52a8b1`):
+  - **`check_feed_watch()` now asks the timer's own unit state first**
+    via `_feed_watch_timer_props()` (`systemctl show feed-watch.timer -p
+    LoadState -p UnitFileState -p ActiveState`). `LoadState=not-found`,
+    `LoadState=masked`, or `UnitFileState` masked/disabled returns a
+    `note:feed-watch.timer ...` info entry and reads no verdict; the
+    report renders it under a new **Notes:** bucket (`ℹ`), not under
+    Needs attention, so it never pages. A loaded, enabled timer is read
+    exactly as before (`feed-watch --stale`: 1 STALE / 2 unmeasurable
+    findings page as before); a host where systemd cannot answer (CI,
+    empty props) keeps the old verdict read so nothing is invented.
+  - **Acceptance, executed (tests, 57 passed 1 skipped in
+    tests/test_pi_doctor.py; full suite 518 passed 1 skipped locally):**
+    absent unit + stale state fixture → `([], [], [note])`, No "Needs
+    attention" in report, `main()` alerts == [] and the note names
+    `feed-watch.timer` and "not installed"; disabled and masked props →
+    quiet notes, zero findings; enabled timer + 3.5 h stale state →
+    `sys:feed-watch-stale` finding and `main()` pages exactly once;
+    empty/unknown timer props → stale finding read as before; fresh
+    verdict → report below the header byte-identical to the audit with
+    the reader stubbed. Negative control: all 4 new timer tests fail
+    against pre-change pi-doctor (`e6424fd^`); restored, green.
+  - **CI green on the tip** (run 52311746718, `f52a8b1`): runner log has
+    all four new timer tests PASSED by name and **515 passed, 4 skipped
+    in 110.31s**. (The first CI run, 52311232546 at `e6424fd`, failed one
+    new test because `_quiet_audit` never pinned dns-watch's state: on CI
+    with no state file it injected a host-dependent
+    `sys:dns-watch-unmeasurable` fault; fixed in `f52a8b1` by pointing
+    that reader at its own fresh fixture named distinctly from the stale
+    test fixture. The intermediate `44a690d` CI run failed for the same
+    class — stubbing the reader broke the dns stale-verdict test — and was
+    fixed forward, no history rewritten.)
+  - **Live state measured:** feed-watch.timer is now installed on this box
+    (enabled, active waiting since 2026-12-27 06:32; `/etc/feed-watch.conf`
+    still absent; state `checked_at` 2026-12-28T13:32, `--stale` rc 0
+    "OK — newest run 0.5 h ago, limit 2 h"). Live `check_feed_watch()`
+    returned `([], [], [])`. So the "unmeasurable every day" premise is
+    already resolved live by an install pass; the new absent/disabled vs
+    enabled distinction is what was built and it is verified by fixtures —
+    not claimed from a live absent-unit run.
+  - Docs updated: `docs/layers.md` (both feed-watch passages).
 
 - **switch-l4t-gpu — cap the baseline archive** — done 2026-12-27 (the
   12-25 row, still the top row of the 12-27 devlog; picked over the reads
@@ -4219,6 +4265,26 @@ restart — owner-gated.)*
 
 ## Run log
 
+- 2026-12-28 — implementer run: synced the 12-28 devlog's radar list —
+  the two older rows (pi-doctor "not installed" vs "dead", reads
+  no-repeat report-only) are already Proposed; one new row filed
+  (personal-website — give render_currently a `--check` mode, S, new in
+  posts/2026-12-28.html); no external search (5+ open Proposed). Repo
+  evidence: pi-cicd had an unrelated uncommitted `docs/units.md` row (PC
+  left-on guard — left untouched, not committed), other owned trees
+  clean. Picked the **pi-doctor "not installed" vs "dead"** row. Shipped
+  in pi-cicd `e6424fd` + `f52a8b1`: check_feed_watch reads the
+  feed-watch.timer unit state first and reports not-found/masked/disabled
+  as a quiet Notes entry (no page, verdict not read), enabled timer read
+  as before. Evidence: 57 passed 1 skipped in tests/test_pi_doctor.py;
+  full suite 518 passed 1 skipped locally; 4 new timer tests fail against
+  pre-change pi-doctor; CI run 52311746718 green at f52a8b1 (515 passed,
+  4 skipped, new tests PASSED by name). Note: feed-watch.timer is now
+  installed live (12-27 06:32, state fresh, check returns empty) so the
+  old unmeasurable premise no longer reproduces here; verdict distinction
+  verified by fixtures. One lesson added (a shared audit helper must pin
+  every reader's state to its own distinctly named fresh fixture —
+  otherwise CI injects host-dependent faults the dev box hides).
 - 2026-10-08 — shipped **pi-cicd decommission** (`99ad0ec`): a project teardown
   runbook — lists every artifact a project owns (repo, units, cron job, remote
   tasks) and removes only the local ones, and only with `--apply`. 8 tests
