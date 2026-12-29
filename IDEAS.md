@@ -13,16 +13,6 @@ found by web research and keep their source URL.
 
 ## Proposed
 
-- **personal-website — give render_currently a `--check` mode** *(S; new
-  in posts/2026-12-28.html)* — the "Currently" panel is rendered from the
-  radar board by `tools/render_currently.py`, but nothing fails if a day
-  forgets to run it, so the panel would go quietly stale while looking
-  current. Next: a `--check` flag that renders in memory, compares against
-  `index.html` and exits 1 naming the drifted unit line, writing nothing.
-  **Acceptance: `--check` on an up-to-date page exits 0 and writes
-  nothing; on a page one board row behind it exits 1 naming the unit line
-  and still writes nothing; tests drive both with fixture boards.**
-
 - **personal-website — enforce the reads no-repeat rule, report-only**
   *(S; new in posts/2026-12-23.html; restated 12-26: 92 posts carry a
   reads section, 259 unique external URLs, 11 repeat — one three times)*
@@ -301,8 +291,18 @@ rest now build on it:
 
 ## In progress
 
-*(none — 2026-12-28: the pi-doctor "not installed" vs "dead" distinction
-shipped this run, see Done.)*
+- **personal-website — give render_currently a `--check` mode** *(S; new
+  in posts/2026-12-28.html; picked 2026-12-29)* — the "Currently" panel is
+  rendered from the radar board by `tools/render_currently.py`, but
+  nothing fails if a day forgets to run it, so the panel would go quietly
+  stale while looking current. Next: a `--check` flag that renders in
+  memory, compares against `index.html` and exits 1 naming the drifted
+  unit line, writing nothing.
+  **Acceptance: `--check` on an up-to-date page exits 0 and writes
+  nothing; on a page one board row behind it exits 1 naming the unit line
+  and still writes nothing; tests drive both with fixture boards.**
+  (Resume pointer 2026-12-29 14:00: picked, not yet implemented — repo
+  ~/personal-website, branch master.)
 
 *(Pickable next: the reads no-repeat report-only pass, the new
 render_currently `--check` row, the freshness-gauge row still
