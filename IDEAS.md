@@ -291,30 +291,53 @@ rest now build on it:
 
 ## In progress
 
-- **personal-website — give render_currently a `--check` mode** *(S; new
-  in posts/2026-12-28.html; picked 2026-12-29)* — the "Currently" panel is
-  rendered from the radar board by `tools/render_currently.py`, but
-  nothing fails if a day forgets to run it, so the panel would go quietly
-  stale while looking current. Next: a `--check` flag that renders in
-  memory, compares against `index.html` and exits 1 naming the drifted
-  unit line, writing nothing.
-  **Acceptance: `--check` on an up-to-date page exits 0 and writes
-  nothing; on a page one board row behind it exits 1 naming the unit line
-  and still writes nothing; tests drive both with fixture boards.**
-  (Resume pointer 2026-12-29 14:00: picked, not yet implemented — repo
-  ~/personal-website, branch master.)
+*(none — 2026-12-29: the personal-website render_currently `--check` mode
+shipped this run, see Done.)*
 
-*(Pickable next: the reads no-repeat report-only pass, the new
-render_currently `--check` row, the freshness-gauge row still
-infra-gated (textfile collector measured absent 12-21), the devlog-card
-full row still owner-gated on the summary tolerance, and the coordinator
-restart — owner-gated. Note: feed-watch.timer was installed on this box
+*(Pickable next: the reads no-repeat report-only pass, the
+freshness-gauge row still infra-gated (textfile collector measured absent
+12-21), the devlog-card full row still owner-gated on the summary
+tolerance, and the coordinator restart — owner-gated. Note: feed-watch.timer was installed on this box
 2026-12-27 06:32 — enabled, active, state fresh — so the 12-27 premise
 that its verdict was unmeasurable no longer holds live; the distinction
 shipped here is verified by fixture tests, not by a live unmeasurable
 state.)*
 
 ## Done
+
+- **personal-website — give render_currently a `--check` mode** — done
+  2026-12-29 (the 12-28 row; picked because it is a one-session change
+  with executable acceptance by fixture tests). Shipped in
+  personal-website `27eabe2`:
+  - **`render_currently.py --check`** renders the panel from the board in
+    memory and compares it with the page, never writing: up-to-date →
+    exit 0 with `check: up to date … no write`; drift → exit 1 with
+    `FAIL: … has drifted from the board — N panel line(s) out of date;
+    nothing written` naming each drifted unit line (`line K <unit>:
+    expected <state> "<desc>", page has …` / `missing from the page` /
+    `on the page … but not produced by the board`). Item alignment is by
+    unit name, not position, so an inserted work line names only itself
+    (not the preserved location.service line). `--check --dry-run`
+    together refused as mutually exclusive; the stale-board guard,
+    shape, cap and location-line faults still apply in check mode.
+  - **Acceptance, executed:** 6 new tests in
+    tests/test_render_currently.py — up-to-date page exits 0, bytes
+    unchanged, no `.tmp`; page one board row behind exits 1 naming
+    `cluster-prototype.timer` (and not the unchanged `pi-cicd.timer`),
+    bytes unchanged; description change names `pi-cicd.timer` with old
+    and new desc; Proposed→In progress names both `radar.service` and
+    `radar.timer`; `--check --dry-run` refused; broken page shape still
+    faults. 31 passed in tests/test_render_currently.py; full suite
+    **92 passed** (local), ruff fatal rules + compileall clean,
+    check_site OK (109 pages, 101 posts). Negative control: all 6 new
+    tests fail against pre-change `render_currently.py`. Live: `--check`
+    against the real board/index.html after the board moved the row to
+    In progress exited 1 naming `personal-website.service` /
+    `personal-website.timer` with index.html sha256 unchanged
+    (`85d6c2f7…`); after rendering a copy it exited 0 with sha256
+    unchanged. CI run **52536988217 green** at `27eabe2` — all six new
+    tests PASSED by name, **92 passed in 34.45s**. Docs updated: README
+    and the tool docstring.
 
 - **pi-cicd — let pi-doctor tell "not installed" from "dead"** — done
   2026-12-28 (the 12-27 row; picked because it is a one-session change
@@ -4265,6 +4288,23 @@ state.)*
 
 ## Run log
 
+- 2026-12-29 — implementer run: synced the 12-29 devlog's radar list —
+  all three items (render_currently `--check`, reads no-repeat
+  report-only, freshness verdict on the console page) are already
+  Proposed rows; no new rows filed, no external search (5+ open
+  Proposed). Repo evidence: personal-website clean at start; no
+  uncommitted work in the owned trees. Picked the
+  **personal-website render_currently `--check`** row (top of Proposed,
+  S, executable acceptance). Shipped in personal-website `27eabe2`:
+  `--check` renders in memory, exits 0 on an up-to-date page, exits 1
+  naming each drifted unit line with expected vs on-page state/desc,
+  and writes nothing either way; item alignment by unit name so an
+  inserted line names only itself. Evidence: 6 new tests (31 passed in
+  tests/test_render_currently.py, full suite 92 passed locally), 6/6
+  fail against pre-change tool, ruff/compileall/check_site OK; CI run
+  52536988217 green at `27eabe2` (92 passed in 34.45s, new tests PASSED
+  by name). One lesson added (drift alignment by unit name, not
+  position, and fuzzy patch review).
 - 2026-12-28 — implementer run: synced the 12-28 devlog's radar list —
   the two older rows (pi-doctor "not installed" vs "dead", reads
   no-repeat report-only) are already Proposed; one new row filed

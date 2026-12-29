@@ -4,6 +4,18 @@ Append-only memory for the implementer loop, newest at the top. Read at
 run start; prune entries that no longer apply (keep it lean — a bloated
 lessons file gets ignored).
 
+- 2026-12-29 — **A panel-drift checker must align items by unit name,
+  not position, and a tool's report should name only the lines that
+  drifted.** Position-by-position comparison flagged the preserved
+  `location.service` line as changed whenever a new work line was
+  inserted above it, dragging two lines into the report for one board
+  change; aligning by the `<span class="term-unit">` name meant the
+  inserted row named only itself and the unchanged rows stayed out.
+  Also from the same run: the fuzzy `patch` tool silently rewrote an
+  unrelated `tail = f"; {stamped} stamped, …"` line when its hunk
+  context drifted — read the returned diff for lines outside the
+  intended edit before running tests, and prefer exact-string edits on a
+  file you just read end-to-end.
 - 2026-12-28 — **A shared audit test helper must pin every reader's
   state to its own fresh fixture, named distinctly from any stale fixture
   a test writes.** `_quiet_audit` stubbed the readers added before it but
