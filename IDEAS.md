@@ -4334,7 +4334,15 @@ state.)*
   tool calls; no gate blocks. One fixture trap worth a lesson: the
   reads tests plant external http(s) links, so they must skip the
   external pass (unreachable probe) or every run drags 10 s of
-  network timeouts into the suite.
+  network timeouts into the suite. One self-inflicted mess, cleaned up
+  in the same run: the pick-commit push was chained as
+  `push origin HEAD:master || push origin HEAD:main`, the first leg
+  timed out in the shell, and the fallback created a stray remote `main`
+  branch (one CI run, 52768394958, on a branch the repo never used —
+  60 runs of history are all master). Deleted this run
+  (`git push origin --delete main`; the commit 2a47393 stays reachable
+  on master, no history touched) — lesson: never chain push fallbacks
+  to a guessed branch; this repo pushes `master`, full stop.
 
 - 2026-12-29 — implementer run: synced the 12-29 devlog's radar list —
   all three items (render_currently `--check`, reads no-repeat

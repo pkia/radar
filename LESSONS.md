@@ -899,3 +899,11 @@ still means "this row" after the next conversion. A scan/gate that pins a
   SKIPS loudly in milliseconds and only the reads output is under test
   — the skip path is itself part of the tool's contract, so the tests
   exercise it for free.
+
+- 2026-12-30 — **never chain a push fallback onto a guessed branch.**
+  `git push origin HEAD:master || git push origin HEAD:main` turned a
+  timed-out first leg into the creation of a stray remote `main` (one
+  orphan CI run on a branch with no history). Push the branch the repo
+  actually uses; if a push times out, check the remote state before
+  retrying — the delete (`git push origin --delete main`) was clean
+  only because the commit stayed reachable on master.
