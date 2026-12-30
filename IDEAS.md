@@ -13,20 +13,6 @@ found by web research and keep their source URL.
 
 ## Proposed
 
-- **personal-website — enforce the reads no-repeat rule, report-only**
-  *(S; new in posts/2026-12-23.html; restated 12-26: 92 posts carry a
-  reads section, 259 unique external URLs, 11 repeat — one three times)*
-  — premise measured by the devlog job this morning (12-23): 253 unique
-  external links across the reads sections of 91 posts, and 11 of them
-  repeat (one three times) — the daily job
-  greps the archive before choosing reads, but nothing checks it, and
-  the measurement says the grep has been imperfect for a while. Next: a
-  report-only pass in check_site that lists each repeated reads URL with
-  the posts that carry it — the allowlist pattern again: visible, never
-  fatal, and pruning the owner's published prose stays his call.
-  **Acceptance: a planted repeat is reported naming both posts; a clean
-  tree reports none.**
-
 - **cluster-prototype — restart the coordinator and prove the counter
   moves** *(S; on-box; new in posts/2026-11-18.html)* — the 11-17 store
   fix (`units_done` bumped in `post_result`) is on disk and not in the
@@ -291,8 +277,12 @@ rest now build on it:
 
 ## In progress
 
-*(none — 2026-12-29: the personal-website render_currently `--check` mode
-shipped this run, see Done.)*
+- **personal-website — enforce the reads no-repeat rule, report-only**
+  — picked 2026-12-30 (S, executable acceptance). Next: a report-only
+  pass in check_site listing each repeated reads URL with the posts that
+  carry it. **Acceptance: a planted repeat is reported naming both posts;
+  a clean tree reports none.** Resume pointer: repo personal-website,
+  branch master, base commit 27eabe2 — nothing implemented yet.
 
 *(Pickable next: the reads no-repeat report-only pass, the
 freshness-gauge row still infra-gated (textfile collector measured absent
@@ -4287,6 +4277,12 @@ state.)*
   the capture, write the findings report.
 
 ## Run log
+
+- 2026-12-30 — implementer run: synced 12-28/12-29 devlog radar lists —
+  all items already on the board (reads no-repeat, freshness, render_currently
+  shipped); no new rows filed, no external search (Proposed has open rows).
+  Picked the **personal-website reads no-repeat report-only** row (S,
+  executable acceptance).
 
 - 2026-12-29 — implementer run: synced the 12-29 devlog's radar list —
   all three items (render_currently `--check`, reads no-repeat
