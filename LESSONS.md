@@ -889,3 +889,13 @@ still means "this row" after the next conversion. A scan/gate that pins a
   them alone must exclude those planted names from its own `glob("*.json")`
   count — otherwise the control fails the assertion it was written to
   protect.
+
+- 2026-12-30 — **a test that plants external links must opt out of the
+  external pass.** check_site's reads no-repeat tests plant http(s)
+  URLs in fixture posts, and the external pass probes every unique one;
+  run normally the suite pays real network round-trips (or 10 s of
+  timeouts per URL) for a fixture whose point is offline output. Point
+  CHECK_SITE_PROBE_URL at an unreachable localhost port so the pass
+  SKIPS loudly in milliseconds and only the reads output is under test
+  — the skip path is itself part of the tool's contract, so the tests
+  exercise it for free.

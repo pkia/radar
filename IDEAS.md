@@ -277,23 +277,53 @@ rest now build on it:
 
 ## In progress
 
-- **personal-website — enforce the reads no-repeat rule, report-only**
-  — picked 2026-12-30 (S, executable acceptance). Next: a report-only
-  pass in check_site listing each repeated reads URL with the posts that
-  carry it. **Acceptance: a planted repeat is reported naming both posts;
-  a clean tree reports none.** Resume pointer: repo personal-website,
-  branch master, base commit 27eabe2 — nothing implemented yet.
+*(none — 2026-12-30: the reads no-repeat report-only pass shipped this
+run, see Done.)*
 
-*(Pickable next: the reads no-repeat report-only pass, the
-freshness-gauge row still infra-gated (textfile collector measured absent
-12-21), the devlog-card full row still owner-gated on the summary
-tolerance, and the coordinator restart — owner-gated. Note: feed-watch.timer was installed on this box
+*(Pickable next: the freshness-gauge row still infra-gated (textfile
+collector measured absent 12-21), the devlog-card full row still
+owner-gated on the summary tolerance, and the coordinator restart —
+owner-gated. Note: feed-watch.timer was installed on this box
 2026-12-27 06:32 — enabled, active, state fresh — so the 12-27 premise
 that its verdict was unmeasurable no longer holds live; the distinction
 shipped here is verified by fixture tests, not by a live unmeasurable
 state.)*
 
 ## Done
+
+- **personal-website — enforce the reads no-repeat rule, report-only** —
+  done 2026-12-30 (the 12-23 row; top pickable row, S, every acceptance
+  clause executable by fixture tests). Shipped in pkia.github.io
+  `0d7287b`:
+  - **A `reads` pass in `tools/check_site.py`** — every post's
+    `<h2>Interesting reads</h2>` list is scanned, its external http(s)
+    links counted once per post, and each URL carried by more than one
+    post prints one line naming every post and line:
+    `reads: repeat <url> — in N posts: blog/posts/a.html:139, …`.
+    Report-only and never exit-code-bearing (the allowlist pattern
+    again), internal links and same-post duplicates are not counted, and
+    it runs only on a fault-free tree like the external pass. A stats
+    line (`reads: 97 post(s) with an Interesting reads section, 273
+    unique external link(s), 12 repeated (report-only)`) and a
+    `## Reads no-repeat check` block in the run summary carry the same
+    facts, so log and summary cannot disagree.
+  - **Acceptance, executed:** 4 new tests in tests/test_check_site.py —
+    a planted repeat in two fixture posts → exit 0, exactly one repeat
+    line naming the URL and both posts; distinct URLs → no repeat lines;
+    internal links ignored and a same-post duplicate counted once; the
+    repeats land in the run summary file. File at 65 passed, full suite
+    **96 passed** locally, ruff fatal rules + compileall clean;
+    **negative control by execution** — all 4 new tests fail against
+    the pre-change checker (worktree at `27eabe2`, tool moved back in
+    time, no history touched).
+  - **Live + CI evidence:** on the real tree the pass reports the
+    measured drift itself — 12 repeated URLs, one carried three times
+    (raspberrypi.com desktop post, 10-09/10-28/11-22), exit 0; pruning
+    stays the owner's call. CI run **52768979575 green** at `0d7287b`
+    (job 163328574364: ruff "All checks passed!", the Site house rules
+    step printed all 12 repeat lines, Tests **96 passed in 49.24s**);
+    Pages build 52768976710 deployed. README documents the pass.
+  Repo: <https://github.com/pkia/pkia.github.io>.
 
 - **personal-website — give render_currently a `--check` mode** — done
   2026-12-29 (the 12-28 row; picked because it is a one-session change
@@ -4278,11 +4308,33 @@ state.)*
 
 ## Run log
 
-- 2026-12-30 — implementer run: synced 12-28/12-29 devlog radar lists —
-  all items already on the board (reads no-repeat, freshness, render_currently
-  shipped); no new rows filed, no external search (Proposed has open rows).
-  Picked the **personal-website reads no-repeat report-only** row (S,
-  executable acceptance).
+- 2026-12-30 — implementer run: synced the 12-28 and 12-29 devlogs'
+  radar lists — every item they name was already on the board (reads
+  no-repeat, freshness gauge, pi-doctor installed-vs-dead, render_currently
+  `--check` which shipped 12-29), so no new rows were filed and no
+  external search was needed (4 actionable Proposed rows remain). Repo
+  evidence: cluster-prototype, switch-l4t-gpu, personal-website and radar
+  clean at start; pi-cicd carries someone's uncommitted one-line
+  docs/units.md row (a PC left-on guard unit) — left untouched. Picked
+  the **personal-website reads no-repeat report-only** row and shipped it
+  in pkia.github.io `0d7287b`: a `reads` pass in check_site lists each
+  external URL carried by more than one post's "Interesting reads" list
+  with every post and line, report-only (exit code untouched), internal
+  links and same-post duplicates not counted, same facts in the run
+  summary. Evidence: 4 new tests (all fail against the pre-change
+  checker — negative control by execution in a throwaway worktree at
+  27eabe2), suite **96 passed** locally, ruff fatal rules + compileall
+  clean; **CI green** (run 52768979575, job log prints the 12 real
+  repeat lines, 96 passed in 49.24s); Pages 52768976710 deployed. Live
+  measurement updated: 97 posts carry a reads section, 273 unique
+  external URLs, 12 repeated (one three times) — the 12-23/12-26
+  numbers on the row were 91/92 posts and 11 repeats, the archive grew
+  since. The daily devlog writer can now read this output before
+  choosing reads; pruning the 12 repeats stays the owner's call. ≈30
+  tool calls; no gate blocks. One fixture trap worth a lesson: the
+  reads tests plant external http(s) links, so they must skip the
+  external pass (unreachable probe) or every run drags 10 s of
+  network timeouts into the suite.
 
 - 2026-12-29 — implementer run: synced the 12-29 devlog's radar list —
   all three items (render_currently `--check`, reads no-repeat
