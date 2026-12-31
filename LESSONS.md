@@ -4,6 +4,90 @@ Append-only memory for the implementer loop, newest at the top. Read at
 run start; prune entries that no longer apply (keep it lean — a bloated
 lessons file gets ignored).
 
+- 2026-12-29 — **A panel-drift checker must align items by unit name,
+  not position, and a tool's report should name only the lines that
+  drifted.** Position-by-position comparison flagged the preserved
+  `location.service` line as changed whenever a new work line was
+  inserted above it, dragging two lines into the report for one board
+  change; aligning by the `<span class="term-unit">` name meant the
+  inserted row named only itself and the unchanged rows stayed out.
+  Also from the same run: the fuzzy `patch` tool silently rewrote an
+  unrelated `tail = f"; {stamped} stamped, …"` line when its hunk
+  context drifted — read the returned diff for lines outside the
+  intended edit before running tests, and prefer exact-string edits on a
+  file you just read end-to-end.
+- 2026-12-28 — **A shared audit test helper must pin every reader's
+  state to its own fresh fixture, named distinctly from any stale fixture
+  a test writes.** `_quiet_audit` stubbed the readers added before it but
+  left dns-watch's state pointing at the host; on the Pi that state was
+  fresh so every report looked clean, and on CI there is no state file so
+  the real reader injected `sys:dns-watch-unmeasurable` into the report
+  and failed the new "no Needs attention" assertion. The dev box can hide
+  a host-dependent test fault for as long as the host happens to be
+  healthy. Stubbing the reader is not the fix when another test in the
+  same file relies on it — point it at a fresh fixture with a unique name
+  (`dns-fresh-quiet.json`, not the default `dns-state.json` the stale test
+  overwrites), the 12-26 filename-collision lesson one level up. Caught by
+  CI on the first push, fixed forward in two commits (`44a690d` →
+  `f52a8b1`) — the first fix that stubbed the reader was itself red.
+
+- 2026-12-26 — **A shared test helper that seeds a fixture at a fixed
+  tmp_path filename will silently overwrite another fixture of the same
+  name — and a wired-in reader makes every existing `main()` test touch
+  the live box unless the helper points it at a fresh fixture.** Wiring
+  `check_feed_watch()` into pi-doctor's `main()` meant the shared
+  `_quiet_audit` helper ran the real reader against the live
+  `~/.local/state/feed-watch/state.json` (absent on this box → an
+  unmeasurable finding → a second alert in a test asserting one), so the
+  helper sets `PI_DOCTOR_FEED_WATCH_STATE` to a fresh fixture in tmp_path
+  — the same shape as the 10-27 host-default lesson, one layer up. Then
+  the stale-verdict test, calling the helper first and writing its own
+  stale state to `tmp_path / "feed-state.json"` (the helper's default
+  name), overwrote the helper's fresh file and `main()` reported "All
+  projects healthy" — no finding — which looks like a wiring bug and is
+  a fixture collision. Give the test's fixture its own filename, or
+  create fixtures after calling the helper; when an expected finding is
+  simply missing, check which file the env var points at before
+  touching the code.
+
+- 2026-12-25 — **Adding a title gate to a fixture whose posts have no
+  `<h1>` reddens every existing test for the fixture's shape, not the
+  gate's fault.** check_site's index fixture built cards titled with the
+  filename and post pages with only `<p>post i</p>`, so the new
+  card-title-vs-`<h1>` comparison would have failed all 81 existing
+  tests the moment it landed. Update the shared fixture to the real
+  shape (each post carries its `<h1>`, each card uses that same title;
+  build both from one `post_title(name)` helper) *in the same change* as
+  the gate, then plant the drift. Compare titles after normalising
+  tags/entities/whitespace, or a card wrapped across lines looks like a
+  drift; and never compare the summary — the acceptance names it as
+  untouched prose.
+
+- 2026-12-23 — **The first tests/ dir in a repo whose CI runs "pytest
+  if tests exist" wakes every latent collection error in the tree.**
+  switch-l4t-gpu's gate was `compgen -G 'tests/test_*.py' && pytest -v` —
+  "no tests yet" since the repo's birth — so
+  gpu-llm/tools/referee_test.py (needs model weights no checkout has)
+  sat harmless forever; adding tests/ made root pytest collect it and
+  abort the whole suite at import, which would have been a red first
+  push. Scope collection in the same commit (pytest.ini
+  `testpaths = tests`, the reason written in the file), and run the
+  runner's exact command — `pytest` from the repo root, not
+  `pytest tests/` — before pushing: a targeted run hides what the
+  runner will collect.
+
+- 2026-12-23 — **A live clause can name hardware, and hardware has a
+  power state: probe it before committing the pick.** The GPU row's
+  "an in-band run" clause needs the Switch powered on; the Switch has
+  been off since 11-23 (clusterctl workers `last_seen` is the durable
+  signal; ping and ssh time out — while `ip neigh` still printed
+  REACHABLE, a stale cache, not liveness). The ship stayed sound because
+  the checker's fault path was executed against the real unreachable
+  host (exit 2 quoting ssh's own first stderr line) and the live step is
+  a named owner action — but the pick note was committed before the
+  probe. Probe every surface a clause names — file, unit, directory,
+  device — before the pick commit, not after.
+
 - 2026-12-22 — **A row's target repo can itself be the reason not to
   pick it: look at what the repo contains, not just whether the work is
   feasible.** The devlog's top row asked for pull-CD on
@@ -794,3 +878,32 @@ still means "this row" after the next conversion. A scan/gate that pins a
   the repo's pre-migration history hangs off no branch or tag, and
   `git fetch origin <sha>` answers *couldn't find remote ref*. An API answer
   is not evidence the checkout can verify the ref.
+
+- 2026-12-27 — **a per-run archive filename built from a whole-second stamp
+  collides when the CLI is invoked back-to-back** (tests running cap+1
+  invocations, or a retry), silently overwriting the earlier run's evidence
+  and making a file-count assertion flaky; include sub-second precision in
+  the stamp and keep the pruning regex accepting the old format so existing
+  archives still rotate. Second trap in the same run: a test that plants
+  unrelated `*.json` files in the archive directory to prove pruning leaves
+  them alone must exclude those planted names from its own `glob("*.json")`
+  count — otherwise the control fails the assertion it was written to
+  protect.
+
+- 2026-12-30 — **a test that plants external links must opt out of the
+  external pass.** check_site's reads no-repeat tests plant http(s)
+  URLs in fixture posts, and the external pass probes every unique one;
+  run normally the suite pays real network round-trips (or 10 s of
+  timeouts per URL) for a fixture whose point is offline output. Point
+  CHECK_SITE_PROBE_URL at an unreachable localhost port so the pass
+  SKIPS loudly in milliseconds and only the reads output is under test
+  — the skip path is itself part of the tool's contract, so the tests
+  exercise it for free.
+
+- 2026-12-30 — **never chain a push fallback onto a guessed branch.**
+  `git push origin HEAD:master || git push origin HEAD:main` turned a
+  timed-out first leg into the creation of a stray remote `main` (one
+  orphan CI run on a branch with no history). Push the branch the repo
+  actually uses; if a push times out, check the remote state before
+  retrying — the delete (`git push origin --delete main`) was clean
+  only because the commit stayed reachable on master.

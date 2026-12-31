@@ -13,28 +13,33 @@ found by web research and keep their source URL.
 
 ## Proposed
 
-- **personal-website — gate the mechanical half of the devlog cards**
-  *(S; new in posts/2026-12-23.html)* — the 11-18 card row is owner-gated
-  on the summary tolerance (its repair clause rewrites 53 hand-written
-  summaries); this is the half that needs no call: gate only what is
-  mechanical. Card titles against each post's `<h1>` (measured 80/80
-  matching on arrival, so the gate lands green, not red), newest card
-  first, and the card list 1:1 with `blog/posts/`; summaries untouched.
-  **Acceptance: a card whose title drifts one word fails naming both
-  files and the line; a matching card passes; a post with no card fails;
-  a card whose post does not exist fails; summaries are never compared.**
+- **pi-cicd — page when today's devlog slot is empty** *(S; new in
+  posts/2026-12-31.html; the devlog's top row)* — the feed-fresh
+  tripwire is a 36-hour age limit, which is too patient for a daily
+  07:00 job: the 12-30 post was 24 hours old at 07:00 when the job
+  died, so the limit only tripped around 18:00 — eleven hours of
+  silence later. Next: give feed-fresh a slot mode
+  (`--expect-date YYYY-MM-DD`) that exits 1 naming the missing local
+  date when the newest item is older than today. **Acceptance: a
+  fixture whose newest item is yesterday's date exits 1 naming today;
+  a fixture whose newest item carries today exits 0; a run without the
+  flag behaves byte-identically to before; both fixtures covered by
+  tests.**
 
-- **personal-website — enforce the reads no-repeat rule, report-only**
-  *(S; new in posts/2026-12-23.html)* — premise measured by the devlog
-  job this morning: 253 unique external links across the reads sections
-  of 91 posts, and 11 of them repeat (one three times) — the daily job
-  greps the archive before choosing reads, but nothing checks it, and
-  the measurement says the grep has been imperfect for a while. Next: a
-  report-only pass in check_site that lists each repeated reads URL with
-  the posts that carry it — the allowlist pattern again: visible, never
-  fatal, and pruning the owner's published prose stays his call.
-  **Acceptance: a planted repeat is reported naming both posts; a clean
-  tree reports none.**
+- **personal-website — export the used-reads list from check_site** —
+  **SHIPPED 2026-12-31, see Done** (pkia.github.io `1368489`; CI green,
+  105 passed).
+
+- **pi-cicd — teach pi-doctor to read the cron ledger** *(S; new in
+  posts/2026-12-31.html)* — the 06:30 audit already reads units, CI and
+  git trees, but the dead 07:00 job on 12-30 only showed up as failed
+  feed-fresh/feed-watch units a day later, not as "the devlog job
+  errored on its last run". Next: a reader that parses the Hermes cron
+  listing for jobs whose last run ended in error and names them in a
+  Notes bucket, no page on a delivery-only warning. **Acceptance: a
+  fixture where the devlog job's last run says error → the audit names
+  the job and the error class; an all-ok fixture stays quiet; a job
+  with a delivery-only problem is noted, not paged.**
 
 - **cluster-prototype — restart the coordinator and prove the counter
   moves** *(S; on-box; new in posts/2026-11-18.html)* — the 11-17 store
@@ -300,18 +305,415 @@ rest now build on it:
 
 ## In progress
 
-*(none — 2026-12-23: the GPU-baseline row shipped this run, see Done; its
-live rerun waits on the Switch being powered on — measured off since
-11-23 (worker last_seen, ping/ssh timeout), so the first live in-band
-verdict is the owner's one physical step: power the Switch on, then
-`python3 tools/gpu_baseline.py` in ~/switch-l4t-gpu-clone. Pickable next:
-the two new 12-23 personal-website rows (the card-gate mechanical half;
-the reads no-repeat report-only pass), the freshness-gauge row still
-infra-gated (textfile collector measured absent 12-21), the devlog-card
-full row still owner-gated on the summary tolerance, and the coordinator
-restart — owner-gated.)*
+*(none — 2026-12-31: the reads-used export shipped this run, see Done.)*
+
+*(Pickable next: the two new 12-31 pi-cicd rows (devlog-slot mode for
+feed-fresh; pi-doctor reads the cron ledger) — both S with
+fixture-verifiable acceptance; then the long-standing rows: freshness
+gauge (infra-gated, textfile collector measured absent 12-21), devlog
+card full row (owner-gated on the summary tolerance), coordinator
+restart (owner-gated). Note: feed-watch.timer was installed on this box
+2026-12-27 06:32 — enabled, active, state fresh.)*
 
 ## Done
+
+- **personal-website — export the used-reads list from check_site** —
+  done 2026-12-31 (the 12-31 devlog's second row, filed and picked this
+  run; picked over the devlog's top row (the feed-fresh slot mode) and
+  the cron-ledger row because it is the direct extension of the reads
+  pass that shipped yesterday, every acceptance clause is executable by
+  fixture tests in one session, and pi-cicd — the other two rows' home —
+  still carries someone's uncommitted docs/units.md row that a ship
+  there would have to steer around). Shipped in pkia.github.io
+  `1368489`:
+  - **`check_site.py --reads-used [PATH]`** exports the sorted unique
+    external reads URLs, one per line, to stdout (no PATH) or to PATH.
+    `check_reads()` now also returns the full
+    `{url: [(post, line), ...]}` uses map, so the export, the repeat
+    report and the stats line are built from **one walk** — the
+    exported list and the counts line cannot disagree (pinned by the
+    real-tree test: exported line count == the stats line's unique
+    count).
+  - **The flag replaces the external pass.** With `--reads-used` there
+    are no probes at all — not even the network probe (pinned by a
+    loopback server that records **zero hits** while an external link
+    sits in the fixture); the OK line says
+    `links 1182 internal / 643 external (not probed: --reads-used)`
+    instead of claiming 0; a `--summary` given alongside carries only
+    the `## Reads no-repeat check` block, never an "0 external links"
+    claim the run never measured. The export refuses a PATH inside the
+    checked tree and a failed write is a loud report, never a fault
+    (the summary write's contract). The reads report lines still print
+    unchanged; a faulting tree still exits 1 and exports nothing.
+  - **Acceptance, executed:** 9 new tests in tests/test_check_site.py
+    (74 in the file), full suite **105 passed** locally (43.5 s), also
+    green under `PATH=/usr/bin:/bin`, ruff fatal rules + compileall
+    clean. Clause by clause: stdout mode lists exactly the sorted
+    unique URLs (shared URL once) with the reads stats line unchanged
+    and no `external:` output; the no-probe clause via the loopback
+    server's empty hit dict; PATH mode writes the exact file content
+    and keeps the URLs off stdout; a blocked directory reports
+    `reads-used: not written` at rc 0; a PATH inside the tree is
+    refused with the tree byte-identical; planting one new URL adds
+    exactly that one line in sorted place; a faulting tree exits 1 and
+    writes no file; the summary carries only the reads block; the
+    real-tree run's export count equals the stats line's count, sorted
+    and unique. **Negative control by execution:** against the
+    pre-change checker (`git stash push -- tools/check_site.py`, under
+    `timeout -s KILL`) **all 10 fail** — the 9 new tests plus the
+    narrowed read-only guard; and the byte-identity clause was executed
+    directly: networkless real-tree runs of the old and new tool
+    (without the flag) are `cmp`-identical on stdout and stderr.
+  - **The read-only guard narrowed, not deleted** (the 11-12 lesson):
+    the source scan now pins exactly **two** `write_bytes(` call sites
+    (the run summary and the export), both refusing a target inside
+    the checked tree, proven behaviourally by
+    `test_summary_never_written_inside_tree` and
+    `test_reads_used_refuses_a_path_inside_the_tree`.
+  - **Live + CI evidence:** on the real tree `--reads-used` exports
+    **276 URLs** at rc 0 — the row's "273" was measured before today's
+    07:00 post landed (98 posts with a reads section now, 12 repeated);
+    the export is the number a future run re-measures, the test pins
+    the invariant, not the count. CI run **52998266778 green** at
+    `1368489`: ruff "All checks passed!", the Site house rules step OK
+    (110 pages, 102 posts), all 9 new tests **PASSED by name** in the
+    runner log, **105 passed in 37.00s**; Pages built the tip
+    (`1368489`). README documents the flag.
+  - **Not claimed, honestly:** the daily devlog writer's ad-hoc
+    derivation is not deleted — that job's AGENTS.md is a protected
+    file (the 12-20 lesson), so "read the export instead" is documented
+    in the README and the tool, and switching the job's procedure is
+    the owner's one edit. Repeated URLs are still reported, not
+    pruned. The export lists URLs, not which post carried them — a
+    consumer wanting attribution reads the repeat lines or the summary
+    block.
+  Repo: <https://github.com/pkia/pkia.github.io>.
+
+- **personal-website — enforce the reads no-repeat rule, report-only** —
+  done 2026-12-30 (the 12-23 row; top pickable row, S, every acceptance
+  clause executable by fixture tests). Shipped in pkia.github.io
+  `0d7287b`:
+  - **A `reads` pass in `tools/check_site.py`** — every post's
+    `<h2>Interesting reads</h2>` list is scanned, its external http(s)
+    links counted once per post, and each URL carried by more than one
+    post prints one line naming every post and line:
+    `reads: repeat <url> — in N posts: blog/posts/a.html:139, …`.
+    Report-only and never exit-code-bearing (the allowlist pattern
+    again), internal links and same-post duplicates are not counted, and
+    it runs only on a fault-free tree like the external pass. A stats
+    line (`reads: 97 post(s) with an Interesting reads section, 273
+    unique external link(s), 12 repeated (report-only)`) and a
+    `## Reads no-repeat check` block in the run summary carry the same
+    facts, so log and summary cannot disagree.
+  - **Acceptance, executed:** 4 new tests in tests/test_check_site.py —
+    a planted repeat in two fixture posts → exit 0, exactly one repeat
+    line naming the URL and both posts; distinct URLs → no repeat lines;
+    internal links ignored and a same-post duplicate counted once; the
+    repeats land in the run summary file. File at 65 passed, full suite
+    **96 passed** locally, ruff fatal rules + compileall clean;
+    **negative control by execution** — all 4 new tests fail against
+    the pre-change checker (worktree at `27eabe2`, tool moved back in
+    time, no history touched).
+  - **Live + CI evidence:** on the real tree the pass reports the
+    measured drift itself — 12 repeated URLs, one carried three times
+    (raspberrypi.com desktop post, 10-09/10-28/11-22), exit 0; pruning
+    stays the owner's call. CI run **52768979575 green** at `0d7287b`
+    (job 163328574364: ruff "All checks passed!", the Site house rules
+    step printed all 12 repeat lines, Tests **96 passed in 49.24s**);
+    Pages build 52768976710 deployed. README documents the pass.
+  Repo: <https://github.com/pkia/pkia.github.io>.
+
+- **personal-website — give render_currently a `--check` mode** — done
+  2026-12-29 (the 12-28 row; picked because it is a one-session change
+  with executable acceptance by fixture tests). Shipped in
+  personal-website `27eabe2`:
+  - **`render_currently.py --check`** renders the panel from the board in
+    memory and compares it with the page, never writing: up-to-date →
+    exit 0 with `check: up to date … no write`; drift → exit 1 with
+    `FAIL: … has drifted from the board — N panel line(s) out of date;
+    nothing written` naming each drifted unit line (`line K <unit>:
+    expected <state> "<desc>", page has …` / `missing from the page` /
+    `on the page … but not produced by the board`). Item alignment is by
+    unit name, not position, so an inserted work line names only itself
+    (not the preserved location.service line). `--check --dry-run`
+    together refused as mutually exclusive; the stale-board guard,
+    shape, cap and location-line faults still apply in check mode.
+  - **Acceptance, executed:** 6 new tests in
+    tests/test_render_currently.py — up-to-date page exits 0, bytes
+    unchanged, no `.tmp`; page one board row behind exits 1 naming
+    `cluster-prototype.timer` (and not the unchanged `pi-cicd.timer`),
+    bytes unchanged; description change names `pi-cicd.timer` with old
+    and new desc; Proposed→In progress names both `radar.service` and
+    `radar.timer`; `--check --dry-run` refused; broken page shape still
+    faults. 31 passed in tests/test_render_currently.py; full suite
+    **92 passed** (local), ruff fatal rules + compileall clean,
+    check_site OK (109 pages, 101 posts). Negative control: all 6 new
+    tests fail against pre-change `render_currently.py`. Live: `--check`
+    against the real board/index.html after the board moved the row to
+    In progress exited 1 naming `personal-website.service` /
+    `personal-website.timer` with index.html sha256 unchanged
+    (`85d6c2f7…`); after rendering a copy it exited 0 with sha256
+    unchanged. CI run **52536988217 green** at `27eabe2` — all six new
+    tests PASSED by name, **92 passed in 34.45s**. Docs updated: README
+    and the tool docstring.
+
+- **pi-cicd — let pi-doctor tell "not installed" from "dead"** — done
+  2026-12-28 (the 12-27 row; picked because it is a one-session change
+  with every clause verifiable by fixture tests). Shipped in pi-cicd
+  `e6424fd` (+ test-hermeticity follow-up `f52a8b1`):
+  - **`check_feed_watch()` now asks the timer's own unit state first**
+    via `_feed_watch_timer_props()` (`systemctl show feed-watch.timer -p
+    LoadState -p UnitFileState -p ActiveState`). `LoadState=not-found`,
+    `LoadState=masked`, or `UnitFileState` masked/disabled returns a
+    `note:feed-watch.timer ...` info entry and reads no verdict; the
+    report renders it under a new **Notes:** bucket (`ℹ`), not under
+    Needs attention, so it never pages. A loaded, enabled timer is read
+    exactly as before (`feed-watch --stale`: 1 STALE / 2 unmeasurable
+    findings page as before); a host where systemd cannot answer (CI,
+    empty props) keeps the old verdict read so nothing is invented.
+  - **Acceptance, executed (tests, 57 passed 1 skipped in
+    tests/test_pi_doctor.py; full suite 518 passed 1 skipped locally):**
+    absent unit + stale state fixture → `([], [], [note])`, No "Needs
+    attention" in report, `main()` alerts == [] and the note names
+    `feed-watch.timer` and "not installed"; disabled and masked props →
+    quiet notes, zero findings; enabled timer + 3.5 h stale state →
+    `sys:feed-watch-stale` finding and `main()` pages exactly once;
+    empty/unknown timer props → stale finding read as before; fresh
+    verdict → report below the header byte-identical to the audit with
+    the reader stubbed. Negative control: all 4 new timer tests fail
+    against pre-change pi-doctor (`e6424fd^`); restored, green.
+  - **CI green on the tip** (run 52311746718, `f52a8b1`): runner log has
+    all four new timer tests PASSED by name and **515 passed, 4 skipped
+    in 110.31s**. (The first CI run, 52311232546 at `e6424fd`, failed one
+    new test because `_quiet_audit` never pinned dns-watch's state: on CI
+    with no state file it injected a host-dependent
+    `sys:dns-watch-unmeasurable` fault; fixed in `f52a8b1` by pointing
+    that reader at its own fresh fixture named distinctly from the stale
+    test fixture. The intermediate `44a690d` CI run failed for the same
+    class — stubbing the reader broke the dns stale-verdict test — and was
+    fixed forward, no history rewritten.)
+  - **Live state measured:** feed-watch.timer is now installed on this box
+    (enabled, active waiting since 2026-12-27 06:32; `/etc/feed-watch.conf`
+    still absent; state `checked_at` 2026-12-28T13:32, `--stale` rc 0
+    "OK — newest run 0.5 h ago, limit 2 h"). Live `check_feed_watch()`
+    returned `([], [], [])`. So the "unmeasurable every day" premise is
+    already resolved live by an install pass; the new absent/disabled vs
+    enabled distinction is what was built and it is verified by fixtures —
+    not claimed from a live absent-unit run.
+  - Docs updated: `docs/layers.md` (both feed-watch passages).
+
+- **switch-l4t-gpu — cap the baseline archive** — done 2026-12-27 (the
+  12-25 row, still the top row of the 12-27 devlog; picked over the reads
+  no-repeat pass and the new pi-doctor "installed vs dead" row because
+  every clause verifies on this box in one session and it closes the
+  archive-growth hole the 12-23 baseline ship left open). Shipped in
+  switch-l4t-gpu `607634c`:
+  - **`--keep N` (default 100, env `GPU_BASELINE_KEEP`).** After a valid
+    run the archived run JSONs are sorted oldest-first by the UTC stamp in
+    their own filename (not filesystem mtime), and files beyond the cap
+    are unlinked; each prune prints `gpu_baseline: pruned archive file
+    <path>` on stderr. Only files matching the tool's own run-JSON naming
+    pattern (`<YYYYMMDDTHHMMSS[ffffff]Z>-run<N>.json`) are candidates —
+    unrelated files in the archive directory are never listed or deleted.
+    A value below 1 is refused with rc 2 naming `--keep`.
+  - **`--dry-run`.** Runs the suite and prints the full verdict table and
+    exit code as usual, but writes no archive file, creates no archive
+    directory and prunes nothing. An invalid/unmeasurable last run
+    (exit 2) also prunes nothing (the "writes nothing" arm).
+  - **Archive stamps now carry microseconds** (`%Y%m%dT%H%M%S%fZ`), so two
+    invocations in the same second cannot overwrite each other's evidence
+    (the old whole-second stamp did exactly that when the cap tests ran
+    the CLI back-to-back); the pruning pattern still recognises the old
+    16-char stamp for existing archives.
+  - **Acceptance, executed:** 8 new tests in
+    `tests/test_gpu_baseline.py` (34 in the file), suite **34 passed**
+    locally and under `PATH=/usr/bin:/bin`; ruff fatal rules and
+    compileall clean. Clause by clause: cap 3 after 4 runs → exactly 3
+    files, oldest name printed on stderr, survivors the newest 3; default
+    cap pinned at 100 and 101 seeded old files + 1 run → 100 left, the two
+    oldest named on stderr and not on stdout; `GPU_BASELINE_KEEP=2` moves
+    the cap; `--keep 0` and `--keep -3` exit 2 naming `--keep`; a dry run
+    leaves a seeded archive byte-identical and creates no directory on a
+    fresh tree; an invalid run (WRONG kernel) exits 2 and prunes nothing;
+    a drift run still prunes and keeps its degraded JSON as evidence; and
+    planted `notes.txt`, `other.json` and `README` in the archive survive
+    with only matching run JSONs pruned. **Negative-controlled by
+    execution:** against the pre-change `tools/gpu_baseline.py` (`git
+    stash push -- tools/gpu_baseline.py`, under `timeout -s KILL`) **all
+    8 new tests fail** (the new flags are unrecognised arguments there);
+    restored, all 34 pass.
+  - **Live on this box:** a scratch archive seeded with three old-stamp
+    run JSONs and the real `gpu_baseline.py --runner 'cat <fixture>'
+    --keep 2 --runs 1` exited 0, pruned and named the two oldest on
+    stderr leaving 2 files; the follow-up `--dry-run --keep 1` exited 0
+    printing `dry run, nothing archived` and `sha256sum -c` confirmed the
+    archive unchanged.
+  - **CI green on the tip** (run 52119859823, `607634c`): the runner's
+    own steps printed ruff "All checks passed!", the four headline new
+    tests PASSED by name, and **34 passed in 1.63s**.
+  - **Not claimed, honestly:** no live GPU/Switch run — hardware is still
+    off, so the cap was exercised with fixture runners only; no timer
+    invokes the checker yet (wiring it to a timer/ntfy remains a separate
+    row); pruning is bounded to the archive directory and to files
+    matching the tool's naming pattern, so a hand-named JSON dropped in
+    the archive is deliberately left in place; `--keep` caps run files,
+    not any other file type. Docs updated: README "Baseline tripwire" and
+    `docs/BENCHMARKS.md`.
+  Repo: <https://github.com/pkia/switch-l4t-gpu>.
+
+- **pi-cicd — let feed-watch prove its own timer is alive** —
+  done 2026-12-26 (the 12-25 row, restated top pi-cicd row on 12-26;
+  picked over the baseline-archive `--keep` cap and the reads
+  no-repeat pass because it closes the one hole the 12-19 feed-watch
+  ship left open — a dead pager reads as a quiet night — and reuses the
+  dns-watch `--stale` + pi-doctor pattern already proven on this box).
+  Shipped in pi-cicd `830e115`:
+  - **`feed-watch --stale` — the dns-watch contract in the same words.**
+    Reads the state file's own `checked_at` (the stamp every run
+    writes): **0** fresh printing `feed-watch: OK — newest run 0.4 h
+    ago, limit 2 h` on stdout; **1** STALE on stderr naming the age, the
+    limit and the state path; **2** unmeasurable naming the path and the
+    reason when the state is missing, not JSON, not an object, or has no
+    datable `checked_at` ("cannot measure" is never a pass). Limit is
+    `STALE_AFTER_HOURS` (default 2 h against the hourly timer — the same
+    judgement dns-watch made) or `--stale-after HOURS` (zero and
+    negatives refused); a future stamp reads `-1.0 h ago` and is not
+    stale. No probe runs, nothing is written — the read-only guarantee is
+    pinned with a broken `FEED_FRESH` and a byte/mtime snapshot of state
+    and ledger. `--history --stale` prints the history then takes the
+    verdict's exit code.
+  - **pi-doctor reads it, it does not re-implement it.**
+    `check_feed_watch()` runs `feed-watch --stale` (override
+    `PI_DOCTOR_FEED_WATCH`, state override `PI_DOCTOR_FEED_WATCH_STATE`,
+    else PATH then the copy beside pi-doctor via `realpath`, run as
+    `sys.executable <tool>`) and maps 1 → `sys:feed-watch-stale — …`,
+    2 → `sys:feed-watch-unmeasurable — …`, a missing tool →
+    `sys:feed-watch-missing`, any other rc → `sys:feed-watch-error`.
+    Age, limit, path parsing and wording stay in feed-watch; `_detail`
+    drops the doubled verdict word, so the existing 6 h alert dedupe keys
+    on the fixed `sys:feed-watch-stale` prefix, not on a ticking age. It
+    is wired into `main()` right after the dns-watch reader, in its own
+    try/except (`doctor:feed-watch:check-error`).
+  - **Acceptance, executed:** 11 new tests in `tests/test_feed_watch.py`
+    (24 in the file) and 8 new in `tests/test_pi_doctor.py` (53 passed,
+    1 skipped), full suite **514 passed, 1 skipped** locally and also
+    green under `PATH=/usr/bin:/bin` for both files; ruff fatal rules and
+    compileall clean. Clause by clause: a 3.5 h state exits 1 with
+    `STALE — newest run 3.5 h ago`, `limit 2 h` and the path on stderr
+    and empty stdout, state bytes unchanged; a 0.4 h state exits 0 with
+    the exact OK line; a missing state exits 2 naming the path and
+    creates nothing; four junk shapes each exit 2 naming the reason and
+    the path; `--stale-after` and `STALE_AFTER_HOURS` move the limit;
+    `--history --stale` prints both and takes rc 1; the pi-doctor
+    finding names age, limit and path with no doubled `— STALE —`; a
+    fresh verdict returns `([], [])` and `main()`'s report below its
+    header is byte-identical with the reader stubbed out; a stale verdict
+    prints one line, pages exactly once and stays silent on the repeat;
+    missing/junk state and a missing tool are faults with the right `_key`.
+    **Negative-controlled by execution:** against the pre-change
+    `feed-watch` (`git stash push -- feed-watch`, under `timeout -s
+    KILL`) **all 11 new test items fail** (the rc-2 shapes are argparse's
+    own unrecognised-argument exit there, which is why each also asserts
+    the verdict word, the age, the limit and the path); against the
+    pre-change `pi-doctor` **7 of the 8 new tests fail** — the eighth is
+    the `_key` string control, which the old module satisfies vacuously.
+  - **CI green on the tip** (run 51958964683, `830e115`): the runner's
+    own steps printed the compileall gates for feed-watch and pi-doctor,
+    the new tests PASSED by name in the log
+    (`test_a_three_hour_old_state_is_stale`,
+    `test_the_readers_run_no_probe_and_write_nothing`,
+    `test_stale_feed_verdict_names_age_limit_and_path`,
+    `test_fresh_feed_verdict_leaves_the_audit_byte_identical`), and the
+    suite at **511 passed, 4 skipped in 110.39s** (the same three extra
+    Prometheus skips as every runner run).
+  - **Live on this box, honestly split:** the default
+    `python3 feed-watch --stale` exits 2 printing `feed-watch:
+    UNMEASURABLE — no readable state file at
+    /home/ev/.local/state/feed-watch/state.json (No such file or
+    directory)` — the feed-watch units are **not installed** yet
+    (`feed-watch.timer` is inactive, the state directory does not
+    exist; they await the owner's `sudo ~/pi-cicd/install.sh` pass), and
+    `pi-doctor`'s `check_feed_watch()` returns the matching
+    `sys:feed-watch-unmeasurable` finding naming the path. Fixture drills
+    executed with real subprocesses: a 3.5 h state → rc 1
+    `STALE — newest run 3.5 h ago, limit 2 h (<path>)`; a 0.4 h state →
+    rc 0 `OK — newest run 0.4 h ago, limit 2 h`; a junk file → rc 2
+    `UNMEASURABLE — state file at <path> is not JSON`. The pi-doctor
+    daily audit is a Hermes cron job (`30 6 * * *`, workdir
+    `/home/ev/pi-cicd`) and picks the code up from the repo with no
+    restart.
+  - **Not claimed, honestly:** no live STALE from a real timer — there is
+    no feed-watch state on this box yet; tomorrow's 06:30 audit will
+    therefore report `sys:feed-watch-unmeasurable` (truthful: the fast
+    path is not installed) until the owner's install pass lands and the
+    hourly timer writes a state — that finding is the wiring working,
+    not a defect. No paging path changed: feed-watch's paging, ledger,
+    history and state schema are untouched (the state gains no field —
+    `--stale` reads the existing `checked_at`); feed-watch's own timer
+    still runs feed-fresh hourly and `--stale` is not wired into any unit.
+    The 2 h default is a judgement about hourly drift, not a measurement
+    — a stretched `OnUnitActiveSec` must move `STALE_AFTER_HOURS` with it.
+    Docs updated: `docs/layers.md` (feed-watch and pi-doctor sections),
+    `docs/units.md` feed-watch row, `README.md`, and
+    `templates/feed-watch.conf.example` (its commented
+    `STALE_AFTER_HOURS` line; no /etc write, the live config stays the
+    owner's).
+  Repo: <https://github.com/pkia/pi-cicd>.
+
+- **personal-website — gate the mechanical half of the devlog cards** —
+  done 2026-12-25 (the 12-23 row, still the devlog's top row on 12-25;
+  measured before picking: 97 cards vs 97 posts, 97/97 titles matching
+  their `<h1>`, so the gate lands green). Shipped in pkia.github.io
+  `d11c9ae`:
+  - **check_site's index gate now compares card titles with each post's
+    own `<h1>`.** The title is normalised (tags stripped, entities
+    decoded, whitespace collapsed) so a card wrapped across lines or
+    carrying an entity still matches its post; summaries are never
+    compared — the hand-written prose stays the owner's call.
+  - **The card gate reads whole `<article class="post-card">` blocks**,
+    not any stray `href="/blog/posts/..."` in the page: ordering
+    (newest-first), 1:1 coverage with `blog/posts/`, and duplicate
+    detection keep their old faults, while a title drift now fails with
+    `FAIL blog/index.html:<card line> index: card title '…' for
+    blog/posts/<post> does not match <h1> at blog/posts/<post>:<h1 line>
+    ('…')` — both files and both lines named. A card naming a post that
+    does not exist, or a post with no `<h1>`, is now its own index fault
+    naming the card line and the post path.
+  - **Acceptance, executed:** 5 new tests in `tests/test_check_site.py`
+    (61 in the file), full suite **86 passed** (81 + 5) locally and on the
+    runner, also green under `PATH=/usr/bin:/bin` and ruff fatal rules.
+    Clause by clause: a card whose title drifts one word fails naming
+    both files and the line (test asserts the full `FAIL
+    blog/index.html:8 …` line); a matching card passes (including
+    entity + line-wrapped + `<em>` post h1); a post with no card still
+    fails (`test_index_missing_card`); a card whose post does not exist
+    fails (`card names blog/posts/2026-10-31.html, which does not exist`);
+    a post with no `<h1>` fails naming it; and a changed card summary /
+    post meta description leaves the tree green — summaries are never
+    compared. **Negative-controlled by execution:** against the pre-change
+    tool (`git stash push -- tools/check_site.py`, under `timeout -s KILL`)
+    **3 of the 5 new tests fail** — title drift, missing post, missing
+    h1; the 2 that pass are the controls (matching title and untouched
+    summary, which the old tool ignores).
+  - **Live on the real tree:** `check_site.py` prints `OK — 105 pages, 97
+    posts, … index 97 cards …`; a scratch copy with one word changed
+    (`baseline to protect` vs `baseline to defend`, 12-25 card) exits 1
+    printing `FAIL blog/index.html:79 index: card title 'Cycle 97: a
+    baseline to protect' for blog/posts/2026-12-25.html does not match
+    <h1> at blog/posts/2026-12-25.html:60 ('Cycle 97: a baseline to
+    defend')`.
+  - **CI green on the tip** (run 51797040553, `d11c9ae`): ruff "All
+    checks passed!", Site house rules OK line (`105 pages, 97 posts, …
+    index 97 cards`), **86 passed in 34.61s**.
+  - **Not claimed, honestly:** summaries stay un-gated by design (the
+    full devlog-card row remains owner-gated on the tolerance choice);
+    ordering is still by the filename date prefix, so two same-day posts
+    are not ordered against each other; a card whose title lives in a
+    non-standard heading (`<h2>` shape expected) is only counted for
+    coverage/order, not compared; and the gate reads `<h1>` from the post
+    HTML (56 lines down in the 12-25 post) — a post with no `<h1>` is a
+    fault, not a silent pass.
+  Repo: <https://github.com/pkia/pkia.github.io>.
 
 - **switch-l4t-gpu — give the GPU numbers a baseline to defend** —
   done 2026-12-23 (the 11-02 row, named the top pickable row by both the
@@ -4004,6 +4406,79 @@ restart — owner-gated.)*
 
 ## Run log
 
+- 2026-12-30 — implementer run: synced the 12-28 and 12-29 devlogs'
+  radar lists — every item they name was already on the board (reads
+  no-repeat, freshness gauge, pi-doctor installed-vs-dead, render_currently
+  `--check` which shipped 12-29), so no new rows were filed and no
+  external search was needed (4 actionable Proposed rows remain). Repo
+  evidence: cluster-prototype, switch-l4t-gpu, personal-website and radar
+  clean at start; pi-cicd carries someone's uncommitted one-line
+  docs/units.md row (a PC left-on guard unit) — left untouched. Picked
+  the **personal-website reads no-repeat report-only** row and shipped it
+  in pkia.github.io `0d7287b`: a `reads` pass in check_site lists each
+  external URL carried by more than one post's "Interesting reads" list
+  with every post and line, report-only (exit code untouched), internal
+  links and same-post duplicates not counted, same facts in the run
+  summary. Evidence: 4 new tests (all fail against the pre-change
+  checker — negative control by execution in a throwaway worktree at
+  27eabe2), suite **96 passed** locally, ruff fatal rules + compileall
+  clean; **CI green** (run 52768979575, job log prints the 12 real
+  repeat lines, 96 passed in 49.24s); Pages 52768976710 deployed. Live
+  measurement updated: 97 posts carry a reads section, 273 unique
+  external URLs, 12 repeated (one three times) — the 12-23/12-26
+  numbers on the row were 91/92 posts and 11 repeats, the archive grew
+  since. The daily devlog writer can now read this output before
+  choosing reads; pruning the 12 repeats stays the owner's call. ≈30
+  tool calls; no gate blocks. One fixture trap worth a lesson: the
+  reads tests plant external http(s) links, so they must skip the
+  external pass (unreachable probe) or every run drags 10 s of
+  network timeouts into the suite. One self-inflicted mess, cleaned up
+  in the same run: the pick-commit push was chained as
+  `push origin HEAD:master || push origin HEAD:main`, the first leg
+  timed out in the shell, and the fallback created a stray remote `main`
+  branch (one CI run, 52768394958, on a branch the repo never used —
+  60 runs of history are all master). Deleted this run
+  (`git push origin --delete main`; the commit 2a47393 stays reachable
+  on master, no history touched) — lesson: never chain push fallbacks
+  to a guessed branch; this repo pushes `master`, full stop.
+
+- 2026-12-29 — implementer run: synced the 12-29 devlog's radar list —
+  all three items (render_currently `--check`, reads no-repeat
+  report-only, freshness verdict on the console page) are already
+  Proposed rows; no new rows filed, no external search (5+ open
+  Proposed). Repo evidence: personal-website clean at start; no
+  uncommitted work in the owned trees. Picked the
+  **personal-website render_currently `--check`** row (top of Proposed,
+  S, executable acceptance). Shipped in personal-website `27eabe2`:
+  `--check` renders in memory, exits 0 on an up-to-date page, exits 1
+  naming each drifted unit line with expected vs on-page state/desc,
+  and writes nothing either way; item alignment by unit name so an
+  inserted line names only itself. Evidence: 6 new tests (31 passed in
+  tests/test_render_currently.py, full suite 92 passed locally), 6/6
+  fail against pre-change tool, ruff/compileall/check_site OK; CI run
+  52536988217 green at `27eabe2` (92 passed in 34.45s, new tests PASSED
+  by name). One lesson added (drift alignment by unit name, not
+  position, and fuzzy patch review).
+- 2026-12-28 — implementer run: synced the 12-28 devlog's radar list —
+  the two older rows (pi-doctor "not installed" vs "dead", reads
+  no-repeat report-only) are already Proposed; one new row filed
+  (personal-website — give render_currently a `--check` mode, S, new in
+  posts/2026-12-28.html); no external search (5+ open Proposed). Repo
+  evidence: pi-cicd had an unrelated uncommitted `docs/units.md` row (PC
+  left-on guard — left untouched, not committed), other owned trees
+  clean. Picked the **pi-doctor "not installed" vs "dead"** row. Shipped
+  in pi-cicd `e6424fd` + `f52a8b1`: check_feed_watch reads the
+  feed-watch.timer unit state first and reports not-found/masked/disabled
+  as a quiet Notes entry (no page, verdict not read), enabled timer read
+  as before. Evidence: 57 passed 1 skipped in tests/test_pi_doctor.py;
+  full suite 518 passed 1 skipped locally; 4 new timer tests fail against
+  pre-change pi-doctor; CI run 52311746718 green at f52a8b1 (515 passed,
+  4 skipped, new tests PASSED by name). Note: feed-watch.timer is now
+  installed live (12-27 06:32, state fresh, check returns empty) so the
+  old unmeasurable premise no longer reproduces here; verdict distinction
+  verified by fixtures. One lesson added (a shared audit helper must pin
+  every reader's state to its own distinctly named fresh fixture —
+  otherwise CI injects host-dependent faults the dev box hides).
 - 2026-10-08 — shipped **pi-cicd decommission** (`99ad0ec`): a project teardown
   runbook — lists every artifact a project owns (repo, units, cron job, remote
   tasks) and removes only the local ones, and only with `--apply`. 8 tests
@@ -5505,6 +5980,117 @@ Append-only, one line per run — including failures and no-ops.
   `29 allowlisted … 0 stale`. Two lessons added (retire a row whose
   target the loop won't serve; widened table rows break
   narrow-row absence assertions).
+
+- 2026-12-23 — implementer run: synced the 12-23 devlog's radar list —
+  two new rows filed (the card-gate mechanical half; the reads no-repeat
+  report-only pass; both personal-website **S**). Repo evidence: five
+  owned trees clean; one latent defect surfaced during implementation
+  (gpu-llm/tools/referee_test.py aborts root pytest collection from a
+  clean checkout — fixed with pytest.ini inside the ship). No external
+  search needed (5 open Proposed rows after the sync). Picked the
+  **GPU-baseline** row (named by both the devlog and the board's
+  pickable-next note; waited since 11-02). Shipped in switch-l4t-gpu
+  `130dc43`: tools/gpu_baseline.json (the docs' ten warm peaks pinned
+  with provenance, ±25% band written down as a judgement) +
+  tools/gpu_baseline.py (rerun gpu_workload --json, validate, compare
+  the last of 2 runs — run 1 warms the governor — archive raw JSONs,
+  exit 0/1/2 never silent; default runner = ssh to the Switch with
+  deploy/cluster's GPU-home lookup) + the repo's first tests (26, all
+  driving the real CLI with mocked runners; negative control: 26/26
+  fail with the tool moved aside). Evidence: local 26 passed, ruff
+  fatal rules clean, and the runner's own log — CI run 51353085284:
+  "All checks passed!", **26 passed in 1.57s** (this repo's CI ran no
+  tests before today). Live clause honestly open: the Switch is powered
+  off (cluster worker switchlab last seen 11-23; no ping, ssh timeout)
+  — the default ssh runner was executed for real and failed closed,
+  exit 2 naming ssh's own first stderr line; the first live in-band
+  verdict is the owner's power-on plus one command. Two lessons added
+  (first tests/ dir wakes latent collection errors; probe the hardware
+  a live clause names before committing the pick).
+
+- 2026-12-25 — implementer run: synced the 12-25 devlog's radar list — two
+  new rows filed (pi-cicd feed-watch `--stale` + pi-doctor wiring;
+  switch-l4t-gpu baseline archive `--keep` cap; both S); the card-gate row
+  was already on the board from 12-23. Repo evidence: five owned trees
+  clean, zero TODO/FIXME hits across the four in-scope source trees; no
+  external search needed (5+ open Proposed rows). Picked the
+  **card-gate mechanical half** row (the devlog's top row on both 12-23
+  and 12-25; measured before picking: 97 cards vs 97 posts, 97/97 titles
+  matched their `<h1>`). Shipped in pkia.github.io `d11c9ae`:
+  check_site's index gate now parses each `<article class="post-card">`
+  block and compares its card title against the post's own `<h1>`
+  (tags stripped, entities decoded, whitespace collapsed; summaries
+  never compared), with explicit index faults for a card naming a
+  missing post or a post with no `<h1>`; ordering and 1:1 coverage
+  unchanged. Evidence: 5 new tests, suite **86 passed** locally, under
+  PATH=/usr/bin:/bin and on the runner; ruff fatal rules clean; negative
+  control — 3 of 5 new tests fail against the pre-change tool (the 2
+  passing are the matching-title and untouched-summary controls); live
+  drill on a scratch copy (one word drifted in the 12-25 card) exits 1
+  naming `blog/index.html:79` and `blog/posts/2026-12-25.html:60`; CI
+  run 51797040553 green with "All checks passed!" and **86 passed in
+  34.61s**. One lesson added (a new title gate requires the fixture posts
+  to carry the real `<h1>` + card-title shape, or every existing test
+  reddens for the wrong reason).
+
+- 2026-12-26 — implementer run: synced the 12-26 devlog's radar list —
+  all three rows it names are already Proposed (feed-watch `--stale`,
+  baseline archive `--keep` cap, reads no-repeat); the reads row's
+  premise updated to the 12-26 measurement (92 posts, 259 unique URLs, 11
+  repeats); no new rows, no external search (5+ open Proposed). Repo
+  evidence: pi-cicd clean at `5683112`, radar at `1e1a9a3`. Picked the
+  **feed-watch `--stale` + pi-doctor wiring** row (the top pi-cicd row on
+  12-26; measured before picking: `newest_run()` and the `--history` age
+  line already in feed-watch; `~/.local/state/feed-watch/` absent and
+  `feed-watch.timer` inactive, so the live read is honestly rc 2 until
+  the owner's install pass). Shipped in pi-cicd `830e115`: feed-watch
+  gains `--stale` / `--stale-after` / `STALE_AFTER_HOURS` (0 fresh, 1
+  STALE naming age+limit+path, 2 unmeasurable on missing/junk state;
+  readers write nothing and run no probe), pi-doctor gains
+  `check_feed_watch()` wired into the daily audit's `main()` with
+  `sys:feed-watch-{stale,unmeasurable,missing,error}` findings; docs
+  (layers, units, README, conf example) updated. Evidence: 11 new
+  feed-watch tests + 8 new pi-doctor tests, suite **514 passed, 1
+  skipped** locally (495+19 before), also green under
+  `PATH=/usr/bin:/bin`, ruff fatal rules and compileall clean; negative
+  controls run before the commit — all 11 fail against the pre-change
+  feed-watch, 7 of 8 against the pre-change pi-doctor (the eighth is the
+  `_key` control); live drill: default `--stale` rc 2 naming
+  `/home/ev/.local/state/feed-watch/state.json`, `check_feed_watch()`
+  returns the matching finding, fixtures 3.5 h → rc 1 / 0.4 h → rc 0 /
+  junk → rc 2; CI run **51958964683 green** at `830e115` — runner log has
+  the new tests PASSED by name, suite **511 passed, 4 skipped in
+  110.39s**. One lesson added (a helper that seeds a fresh fixture at a
+  fixed tmp_path filename will silently overwrite a later stale fixture
+  of the same name — name the test's fixture differently, and point any
+  shared audit helper at its own fresh fixture when wiring a new reader
+  into `main()`).
+
+- 2026-12-27 — implementer run: synced the 12-27 devlog's radar list —
+  the two older rows (baseline archive `--keep` cap, reads no-repeat) are
+  already Proposed; one new row filed (pi-cicd — let pi-doctor tell "not
+  installed" from "dead", S, new in posts/2026-12-27.html) and nothing
+  else; no external search (5+ open Proposed). Repo evidence: five owned
+  trees clean, no new TODO/FIXME hits. Picked the **baseline archive
+  `--keep` cap** row (top row of the 12-27 devlog). Shipped in
+  switch-l4t-gpu `607634c`: `--keep N` (default 100 / `GPU_BASELINE_KEEP`)
+  prunes the oldest archived run JSONs after a valid run, oldest-first by
+  the UTC stamp in each filename, naming every prune on stderr and only
+  ever touching files matching the tool's own run-JSON pattern; numbers
+  below 1 exit 2 naming `--keep`; `--dry-run` prints the full verdict but
+  writes/prunes nothing; archive stamps carry microseconds so back-to-back
+  invocations no longer overwrite evidence; invalid runs prune nothing.
+  Docs updated (README, docs/BENCHMARKS.md). Evidence: 8 new tests, suite
+  **34 passed** locally and under `PATH=/usr/bin:/bin`, ruff fatal rules
+  and compileall clean; negative control — all 8 new tests fail against
+  the pre-change tool; live scratch drill with a fixture runner (--keep 2
+  pruned and named two old files; --dry-run left the archive sha256-
+  identical); CI run **52119859823 green** at `607634c` — "All checks
+  passed!", new tests PASSED by name, **34 passed in 1.63s**. No live
+  Switch run (hardware off), no timer wiring (separate row). One lesson
+  added (whole-second archive filenames collide on back-to-back
+  invocations, and a test globbing `*.json` in an archive directory must
+  exclude the unrelated files it planted to prove they survive).
 
 ## Notes
 
