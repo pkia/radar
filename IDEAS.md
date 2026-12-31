@@ -13,6 +13,34 @@ found by web research and keep their source URL.
 
 ## Proposed
 
+- **pi-cicd — page when today's devlog slot is empty** *(S; new in
+  posts/2026-12-31.html; the devlog's top row)* — the feed-fresh
+  tripwire is a 36-hour age limit, which is too patient for a daily
+  07:00 job: the 12-30 post was 24 hours old at 07:00 when the job
+  died, so the limit only tripped around 18:00 — eleven hours of
+  silence later. Next: give feed-fresh a slot mode
+  (`--expect-date YYYY-MM-DD`) that exits 1 naming the missing local
+  date when the newest item is older than today. **Acceptance: a
+  fixture whose newest item is yesterday's date exits 1 naming today;
+  a fixture whose newest item carries today exits 0; a run without the
+  flag behaves byte-identically to before; both fixtures covered by
+  tests.**
+
+- **personal-website — export the used-reads list from check_site** —
+  **SHIPPED 2026-12-31, see Done** (pkia.github.io `1368489`; CI green,
+  105 passed).
+
+- **pi-cicd — teach pi-doctor to read the cron ledger** *(S; new in
+  posts/2026-12-31.html)* — the 06:30 audit already reads units, CI and
+  git trees, but the dead 07:00 job on 12-30 only showed up as failed
+  feed-fresh/feed-watch units a day later, not as "the devlog job
+  errored on its last run". Next: a reader that parses the Hermes cron
+  listing for jobs whose last run ended in error and names them in a
+  Notes bucket, no page on a delivery-only warning. **Acceptance: a
+  fixture where the devlog job's last run says error → the audit names
+  the job and the error class; an all-ok fixture stays quiet; a job
+  with a delivery-only problem is noted, not paged.**
+
 - **cluster-prototype — restart the coordinator and prove the counter
   moves** *(S; on-box; new in posts/2026-11-18.html)* — the 11-17 store
   fix (`units_done` bumped in `post_result`) is on disk and not in the
@@ -277,19 +305,89 @@ rest now build on it:
 
 ## In progress
 
-*(none — 2026-12-30: the reads no-repeat report-only pass shipped this
-run, see Done.)*
+*(none — 2026-12-31: the reads-used export shipped this run, see Done.)*
 
-*(Pickable next: the freshness-gauge row still infra-gated (textfile
-collector measured absent 12-21), the devlog-card full row still
-owner-gated on the summary tolerance, and the coordinator restart —
-owner-gated. Note: feed-watch.timer was installed on this box
-2026-12-27 06:32 — enabled, active, state fresh — so the 12-27 premise
-that its verdict was unmeasurable no longer holds live; the distinction
-shipped here is verified by fixture tests, not by a live unmeasurable
-state.)*
+*(Pickable next: the two new 12-31 pi-cicd rows (devlog-slot mode for
+feed-fresh; pi-doctor reads the cron ledger) — both S with
+fixture-verifiable acceptance; then the long-standing rows: freshness
+gauge (infra-gated, textfile collector measured absent 12-21), devlog
+card full row (owner-gated on the summary tolerance), coordinator
+restart (owner-gated). Note: feed-watch.timer was installed on this box
+2026-12-27 06:32 — enabled, active, state fresh.)*
 
 ## Done
+
+- **personal-website — export the used-reads list from check_site** —
+  done 2026-12-31 (the 12-31 devlog's second row, filed and picked this
+  run; picked over the devlog's top row (the feed-fresh slot mode) and
+  the cron-ledger row because it is the direct extension of the reads
+  pass that shipped yesterday, every acceptance clause is executable by
+  fixture tests in one session, and pi-cicd — the other two rows' home —
+  still carries someone's uncommitted docs/units.md row that a ship
+  there would have to steer around). Shipped in pkia.github.io
+  `1368489`:
+  - **`check_site.py --reads-used [PATH]`** exports the sorted unique
+    external reads URLs, one per line, to stdout (no PATH) or to PATH.
+    `check_reads()` now also returns the full
+    `{url: [(post, line), ...]}` uses map, so the export, the repeat
+    report and the stats line are built from **one walk** — the
+    exported list and the counts line cannot disagree (pinned by the
+    real-tree test: exported line count == the stats line's unique
+    count).
+  - **The flag replaces the external pass.** With `--reads-used` there
+    are no probes at all — not even the network probe (pinned by a
+    loopback server that records **zero hits** while an external link
+    sits in the fixture); the OK line says
+    `links 1182 internal / 643 external (not probed: --reads-used)`
+    instead of claiming 0; a `--summary` given alongside carries only
+    the `## Reads no-repeat check` block, never an "0 external links"
+    claim the run never measured. The export refuses a PATH inside the
+    checked tree and a failed write is a loud report, never a fault
+    (the summary write's contract). The reads report lines still print
+    unchanged; a faulting tree still exits 1 and exports nothing.
+  - **Acceptance, executed:** 9 new tests in tests/test_check_site.py
+    (74 in the file), full suite **105 passed** locally (43.5 s), also
+    green under `PATH=/usr/bin:/bin`, ruff fatal rules + compileall
+    clean. Clause by clause: stdout mode lists exactly the sorted
+    unique URLs (shared URL once) with the reads stats line unchanged
+    and no `external:` output; the no-probe clause via the loopback
+    server's empty hit dict; PATH mode writes the exact file content
+    and keeps the URLs off stdout; a blocked directory reports
+    `reads-used: not written` at rc 0; a PATH inside the tree is
+    refused with the tree byte-identical; planting one new URL adds
+    exactly that one line in sorted place; a faulting tree exits 1 and
+    writes no file; the summary carries only the reads block; the
+    real-tree run's export count equals the stats line's count, sorted
+    and unique. **Negative control by execution:** against the
+    pre-change checker (`git stash push -- tools/check_site.py`, under
+    `timeout -s KILL`) **all 10 fail** — the 9 new tests plus the
+    narrowed read-only guard; and the byte-identity clause was executed
+    directly: networkless real-tree runs of the old and new tool
+    (without the flag) are `cmp`-identical on stdout and stderr.
+  - **The read-only guard narrowed, not deleted** (the 11-12 lesson):
+    the source scan now pins exactly **two** `write_bytes(` call sites
+    (the run summary and the export), both refusing a target inside
+    the checked tree, proven behaviourally by
+    `test_summary_never_written_inside_tree` and
+    `test_reads_used_refuses_a_path_inside_the_tree`.
+  - **Live + CI evidence:** on the real tree `--reads-used` exports
+    **276 URLs** at rc 0 — the row's "273" was measured before today's
+    07:00 post landed (98 posts with a reads section now, 12 repeated);
+    the export is the number a future run re-measures, the test pins
+    the invariant, not the count. CI run **52998266778 green** at
+    `1368489`: ruff "All checks passed!", the Site house rules step OK
+    (110 pages, 102 posts), all 9 new tests **PASSED by name** in the
+    runner log, **105 passed in 37.00s**; Pages built the tip
+    (`1368489`). README documents the flag.
+  - **Not claimed, honestly:** the daily devlog writer's ad-hoc
+    derivation is not deleted — that job's AGENTS.md is a protected
+    file (the 12-20 lesson), so "read the export instead" is documented
+    in the README and the tool, and switching the job's procedure is
+    the owner's one edit. Repeated URLs are still reported, not
+    pruned. The export lists URLs, not which post carried them — a
+    consumer wanting attribution reads the repeat lines or the summary
+    block.
+  Repo: <https://github.com/pkia/pkia.github.io>.
 
 - **personal-website — enforce the reads no-repeat rule, report-only** —
   done 2026-12-30 (the 12-23 row; top pickable row, S, every acceptance
@@ -4307,6 +4405,37 @@ state.)*
   the capture, write the findings report.
 
 ## Run log
+
+- 2026-12-31 — implementer run: synced the 12-31 devlog's radar list —
+  three new rows filed (pi-cicd feed-fresh slot mode, personal-website
+  reads-used export, pi-cicd pi-doctor cron-ledger reader), no
+  duplicates, no external search (7+ open Proposed rows). Repo
+  evidence: all five owned trees clean at start except pi-cicd's
+  still-uncommitted one-line docs/units.md row (the PC left-on guard,
+  noted 12-30, left untouched again); no new TODO/FIXME clusters;
+  cluster-prototype gained the owner's 6eb122d live-drill commit
+  mid-window (not this loop's work). Picked the **reads-used export**
+  row and shipped it in pkia.github.io `1368489`: `check_site.py
+  --reads-used [PATH]` exports the sorted unique external reads URLs
+  (one per line, stdout or PATH) from check_reads' own walk — one
+  parser for the repeat report, the stats line and the export; with the
+  flag the external pass does not run at all (zero loopback-server
+  hits, not even the probe), the OK line says "not probed:
+  --reads-used", the summary carries only the reads block, and the
+  export refuses a PATH inside the checked tree. The read-only source
+  guard narrowed to exactly two write call sites, both
+  tree-refusing. Evidence: 9 new tests (74 in the file), full suite
+  **105 passed** locally and under PATH=/usr/bin:/bin, ruff fatal
+  rules + compileall clean; **negative control by execution** — all 10
+  new/updated tests fail against the pre-change checker, and
+  networkless no-flag runs of old vs new tool are cmp-identical on both
+  streams; live: the real tree exports 276 URLs at rc 0 (the row's 273
+  predates today's 07:00 post); **CI green** (run 52998266778: ruff
+  clean, house-rules OK, all 9 new tests PASSED by name, 105 passed in
+  37.00s; Pages built the tip). One lesson added (an acceptance number
+  copied from a moving tree is stale by pick time — pin the invariant
+  in the test, re-measure the number). ≈30 tool calls; no gate blocks;
+  push to master only, no fallback legs.
 
 - 2026-12-30 — implementer run: synced the 12-28 and 12-29 devlogs'
   radar lists — every item they name was already on the board (reads
