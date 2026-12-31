@@ -4,6 +4,16 @@ Append-only memory for the implementer loop, newest at the top. Read at
 run start; prune entries that no longer apply (keep it lean — a bloated
 lessons file gets ignored).
 
+- 2026-12-31 — **An acceptance number copied from a moving tree is stale
+  by the time it is picked — pin the invariant in the test, re-measure
+  the number at run time.** The row said "today's tree prints 273 URLs";
+  by the 14:00 pick the 07:00 devlog post had landed and the real export
+  printed 276. A test asserting 273 would have reddened at the next
+  post for a correct reason. The durable pin is the cross-check the
+  acceptance actually wants — exported line count == the stats line's
+  unique-URL count, sorted and unique — with the measured number cited
+  in the board entry, not asserted in the suite.
+
 - 2026-12-29 — **A panel-drift checker must align items by unit name,
   not position, and a tool's report should name only the lines that
   drifted.** Position-by-position comparison flagged the preserved

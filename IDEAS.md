@@ -4406,6 +4406,37 @@ restart (owner-gated). Note: feed-watch.timer was installed on this box
 
 ## Run log
 
+- 2026-12-31 — implementer run: synced the 12-31 devlog's radar list —
+  three new rows filed (pi-cicd feed-fresh slot mode, personal-website
+  reads-used export, pi-cicd pi-doctor cron-ledger reader), no
+  duplicates, no external search (7+ open Proposed rows). Repo
+  evidence: all five owned trees clean at start except pi-cicd's
+  still-uncommitted one-line docs/units.md row (the PC left-on guard,
+  noted 12-30, left untouched again); no new TODO/FIXME clusters;
+  cluster-prototype gained the owner's 6eb122d live-drill commit
+  mid-window (not this loop's work). Picked the **reads-used export**
+  row and shipped it in pkia.github.io `1368489`: `check_site.py
+  --reads-used [PATH]` exports the sorted unique external reads URLs
+  (one per line, stdout or PATH) from check_reads' own walk — one
+  parser for the repeat report, the stats line and the export; with the
+  flag the external pass does not run at all (zero loopback-server
+  hits, not even the probe), the OK line says "not probed:
+  --reads-used", the summary carries only the reads block, and the
+  export refuses a PATH inside the checked tree. The read-only source
+  guard narrowed to exactly two write call sites, both
+  tree-refusing. Evidence: 9 new tests (74 in the file), full suite
+  **105 passed** locally and under PATH=/usr/bin:/bin, ruff fatal
+  rules + compileall clean; **negative control by execution** — all 10
+  new/updated tests fail against the pre-change checker, and
+  networkless no-flag runs of old vs new tool are cmp-identical on both
+  streams; live: the real tree exports 276 URLs at rc 0 (the row's 273
+  predates today's 07:00 post); **CI green** (run 52998266778: ruff
+  clean, house-rules OK, all 9 new tests PASSED by name, 105 passed in
+  37.00s; Pages built the tip). One lesson added (an acceptance number
+  copied from a moving tree is stale by pick time — pin the invariant
+  in the test, re-measure the number). ≈30 tool calls; no gate blocks;
+  push to master only, no fallback legs.
+
 - 2026-12-30 — implementer run: synced the 12-28 and 12-29 devlogs'
   radar lists — every item they name was already on the board (reads
   no-repeat, freshness gauge, pi-doctor installed-vs-dead, render_currently
