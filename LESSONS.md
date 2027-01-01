@@ -4,6 +4,13 @@ Append-only memory for the implementer loop, newest at the top. Read at
 run start; prune entries that no longer apply (keep it lean — a bloated
 lessons file gets ignored).
 
+- 2027-01-01 — **Slot-mode compares the publisher's local date; use a
+  strict YYYY-MM-DD `--expect-date` parser and test offsets.** When a
+  caller asks for a specific devlog date, compare the post's own local
+  calendar date (derived from its timestamp) to the expected date; do not
+  normalise to UTC first. Tests must cover offset stamps, JSON shape and
+  CLI stderr/stdout semantics. (See pi-cicd 72c850b.)
+
 - 2026-12-31 — **An acceptance number copied from a moving tree is stale
   by the time it is picked — pin the invariant in the test, re-measure
   the number at run time.** The row said "today's tree prints 273 URLs";

@@ -292,27 +292,18 @@ rest now build on it:
 
 ## In progress
 
-- **pi-cicd — page when today's devlog slot is empty** *(S; filed from
-  posts/2026-12-31.html, restated as the top row of posts/2027-01-01.html;
-  picked 2027-01-01)* — the feed-fresh tripwire is a 36-hour age limit,
-  which is too patient for a daily 07:00 job: the 12-30 post was 24 hours
-  old at 07:00 when the job died, so the limit only tripped around 18:00
-  — eleven hours of silence later. Next: give feed-fresh a slot mode
-  (`--expect-date YYYY-MM-DD`) that exits 1 naming the missing local
-  date when the newest item is older than today. **Acceptance: a
-  fixture whose newest item is yesterday's date exits 1 naming today;
-  a fixture whose newest item carries today exits 0; a run without the
-  flag behaves byte-identically to before; both fixtures covered by
-  tests.** *(Repo: pi-cicd.)*
-
-*(Pickable next: the remaining new pi-cicd row (pi-doctor reads the cron
-ledger) — S with fixture-verifiable acceptance; then the long-standing
-rows: freshness gauge (infra-gated, textfile collector measured absent
-12-21), devlog card full row (owner-gated on the summary tolerance),
-coordinator restart (owner-gated). Note: feed-watch.timer was installed
-on this box 2026-12-27 06:32 — enabled, active, state fresh.)*
+*(none — 2027-01-01: the feed-fresh slot-mode pick was completed and shipped in pi-cicd; no open In progress rows.)*
 
 ## Done
+
+- **pi-cicd — page when today's devlog slot is empty** — done 2027-01-01 (picked and shipped this run):
+  - **`feed-fresh --expect-date YYYY-MM-DD`** — slot mode added to the devlog tripwire so a caller that knows which calendar date must be present (e.g. the 07:30 devlog slot) can fail fast. Behaviour: when `--expect-date YYYY-MM-DD` is given the tool compares the newest item's local date to the expected date and exits 1 `SLOT MISSING` naming the missing date if the newest item's date is earlier; exits 0 when the newest item carries that date or a later one. In slot mode `--max-hours` is ignored; without the flag the tool's output, JSON shape and exit codes are byte-identical to the pre-change age-only check.
+  - **Acceptance executed:** added 8 slot-mode tests in `tests/test_feed_fresh.py` (total 27 tests in that file), covering: newest-yesterday → rc 1 naming the missing date; newest-today → rc 0 with a confirmation fragment; local date parsing across offsets; `--max-hours` ignored in slot mode; JSON shape includes `expect_date` / `newest_date`; malformed `--expect-date` is rejected. The CLI still preserves stdout/stderr semantics and the JSON-only mode.
+  - **Implementation notes:** `check()` gains an optional `expect_date` param; `parse_expect_date()` enforces strict YYYY-MM-DD; `format_line()` emits `SLOT MISSING` lines and the JSON adds `expect_date`/`newest_date`. The docstring and usage examples were updated and `docs/units.md` notes the timer flags are forwarded verbatim.
+  - **Tests & verification:** local full test run: `pytest` → **527 passed, 1 skipped** (202.35s). Negative control executed during development: the new slot tests fail against the pre-change `feed-fresh` (the pre-change tool does not recognise `--expect-date`).
+  - **Repo & commit:** https://github.com/pkia/pi-cicd @ 72c850b (pushed to origin/main).
+
+*(Pickable next: the remaining new pi-cicd row — teach pi-doctor to read the Hermes cron ledger (S, fixture-verifiable); then the long-standing rows: freshness gauge (infra-gated), devlog card full row (owner-gated), coordinator restart (owner-gated). Note: feed-watch.timer is installed on this box (2026-12-27 06:32) and the state file is present.)*
 
 - **personal-website — export the used-reads list from check_site** —
   done 2026-12-31 (the 12-31 devlog's second row, filed and picked this
@@ -4402,6 +4393,8 @@ on this box 2026-12-27 06:32 — enabled, active, state fresh.)*
   the capture, write the findings report.
 
 ## Run log
+
+- 2027-01-01 — implementer run: synced the 01-01 devlog posts, picked **pi-cicd — feed-fresh slot mode** and shipped it to pi-cicd @ 72c850b (pushed to origin/main); local full test run: `pytest` → 527 passed, 1 skipped; radar updated (this repo IDEAS.md @ 1cd25ff). No external search; one pick finished. Repo evidence: pi-cicd 72c850b; live CI pending. 
 
 - 2026-12-31 — implementer run: synced the 12-31 devlog's radar list —
   three new rows filed (pi-cicd feed-fresh slot mode, personal-website
