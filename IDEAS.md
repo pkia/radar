@@ -13,19 +13,6 @@ found by web research and keep their source URL.
 
 ## Proposed
 
-- **pi-cicd — page when today's devlog slot is empty** *(S; new in
-  posts/2026-12-31.html; the devlog's top row)* — the feed-fresh
-  tripwire is a 36-hour age limit, which is too patient for a daily
-  07:00 job: the 12-30 post was 24 hours old at 07:00 when the job
-  died, so the limit only tripped around 18:00 — eleven hours of
-  silence later. Next: give feed-fresh a slot mode
-  (`--expect-date YYYY-MM-DD`) that exits 1 naming the missing local
-  date when the newest item is older than today. **Acceptance: a
-  fixture whose newest item is yesterday's date exits 1 naming today;
-  a fixture whose newest item carries today exits 0; a run without the
-  flag behaves byte-identically to before; both fixtures covered by
-  tests.**
-
 - **personal-website — export the used-reads list from check_site** —
   **SHIPPED 2026-12-31, see Done** (pkia.github.io `1368489`; CI green,
   105 passed).
@@ -305,15 +292,25 @@ rest now build on it:
 
 ## In progress
 
-*(none — 2026-12-31: the reads-used export shipped this run, see Done.)*
+- **pi-cicd — page when today's devlog slot is empty** *(S; filed from
+  posts/2026-12-31.html, restated as the top row of posts/2027-01-01.html;
+  picked 2027-01-01)* — the feed-fresh tripwire is a 36-hour age limit,
+  which is too patient for a daily 07:00 job: the 12-30 post was 24 hours
+  old at 07:00 when the job died, so the limit only tripped around 18:00
+  — eleven hours of silence later. Next: give feed-fresh a slot mode
+  (`--expect-date YYYY-MM-DD`) that exits 1 naming the missing local
+  date when the newest item is older than today. **Acceptance: a
+  fixture whose newest item is yesterday's date exits 1 naming today;
+  a fixture whose newest item carries today exits 0; a run without the
+  flag behaves byte-identically to before; both fixtures covered by
+  tests.** *(Repo: pi-cicd.)*
 
-*(Pickable next: the two new 12-31 pi-cicd rows (devlog-slot mode for
-feed-fresh; pi-doctor reads the cron ledger) — both S with
-fixture-verifiable acceptance; then the long-standing rows: freshness
-gauge (infra-gated, textfile collector measured absent 12-21), devlog
-card full row (owner-gated on the summary tolerance), coordinator
-restart (owner-gated). Note: feed-watch.timer was installed on this box
-2026-12-27 06:32 — enabled, active, state fresh.)*
+*(Pickable next: the remaining new pi-cicd row (pi-doctor reads the cron
+ledger) — S with fixture-verifiable acceptance; then the long-standing
+rows: freshness gauge (infra-gated, textfile collector measured absent
+12-21), devlog card full row (owner-gated on the summary tolerance),
+coordinator restart (owner-gated). Note: feed-watch.timer was installed
+on this box 2026-12-27 06:32 — enabled, active, state fresh.)*
 
 ## Done
 
